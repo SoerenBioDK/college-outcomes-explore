@@ -270,7 +270,7 @@ const TEXT = {
   filters: {
     title: "Filter schools",
     count: n => `${n.toLocaleString("en-US")} schools`,                 // bold number under the title
-    countTip: (n, all, vars) => `${n.toLocaleString("en-US")} of ${all.toLocaleString("en-US")} schools pass your filters and have values for the ${vars} chosen variables, with at most one missing. A missing value is replaced by the median of the school type and drawn dashed. Ranks are counted among these schools.`,
+    countTip: (n, all, vars) => `${n.toLocaleString("en-US")} of ${all.toLocaleString("en-US")} schools pass your filters and have values for the ${vars} chosen variables, with at most two missing. A missing value is replaced by the median of the schools in the same state and of the same type (all schools of that type if the state has fewer than three) and drawn dashed. Ranks are counted among these schools.`,
     field: "Field of study",
     group: "Field group",
     groupAny: "Any group",
@@ -340,11 +340,13 @@ const TEXT = {
     medianTip: (n, value) => `Median of the ${n} ranked schools: ${value}`,
     // hover text on a school
     noData: "no data",
-    legendEst: "no data: median of the school type used",
+    legendEst: "no data: median of schools in the same state and of the same type used",
     tipEst: " (estimated)",
     tipVarNone: name => `${name}: no data`,
     tipCellNone: name => `<b>${name}</b>: no data`,
-    tipCellEst: (name, value, type) => `<b>${name}</b>: no data. The median of ${type.toLowerCase()} schools (${value}) is used.`,
+    tipCellEst: (name, value, type, state, how) => how === "state"
+      ? `<b>${name}</b>: no data. The median of ${type.toLowerCase()} schools in ${state} (${value}) is used.`
+      : `<b>${name}</b>: no data, and ${state} has too few ${type.toLowerCase()} schools. The median of all ${type.toLowerCase()} schools (${value}) is used.`,
     tipHead: "Per variable (100% = best school):",
     tipVar: (name, pct) => `${name}: <b>${pct}%</b>`,
     tipRank: (rank, score) => `Rank ${rank} · score ${score} of 100`,
@@ -500,9 +502,13 @@ const rkCompact=(k,v)=>{let f=RKA.get(k).f; if(f==="$log"){f="$"; v=Math.pow(10,
 const rkStats=new Map();
 function rkStat(k){ if(!rkStats.has(k)){const v=rows.map(d=>d[k]).filter(x=>x!=null); rkStats.set(k,{lo:d3.min(v),hi:d3.max(v),vals:v});} return rkStats.get(k); }
 /* Tuition depends on the home state: a virtual column "Tuition" = in-state price for public schools in the chosen home state, out-of-state price otherwise (private schools charge the same to everyone). Without a home state the out-of-state price is used and the name gets a * */
-/* Missing values (idea from LineUp, section 4.7): a school that lacks ONE chosen variable is still ranked; the missing value is replaced by the median of the schools of the same type (Public / Private nonprofit / Private for-profit) and the cell is drawn dashed. A school missing more than RK_MAXMISS chosen variables is not ranked. A variable with importance 0 is ignored and never excludes a school. */
-const RK_MAXMISS=1, rkMeds=new Map();
-function rkMedByType(k,ctrl){ if(!rkMeds.has(k)){ const m={}; for(const t of ["Public","Private nonprofit","Private for-profit"]) m[t]=d3.median(rows.filter(d=>!d.Special&&d.Control===t),d=>d[k]); rkMeds.set(k,m)} return rkMeds.get(k)[ctrl]; }
+/* Missing values (idea from LineUp, section 4.7): a school that lacks up to RK_MAXMISS of the chosen variables is still ranked. Each missing value is replaced by the MEDIAN of the other schools in the SAME STATE and of the SAME TYPE (Public / Private nonprofit / Private for-profit); if fewer than RK_IMPUTE_MIN schools in that state and type have a value, the median of all schools of that type is used. The cell is drawn dashed with "~". A school missing more than RK_MAXMISS chosen variables is not ranked. A variable with importance 0 is ignored and never excludes a school. (Tested on the data: state + type guessed hidden values better than type alone or state alone for all 13 variables.) */
+const RK_MAXMISS=2, RK_IMPUTE_MIN=3, rkMeds=new Map();
+function rkImpute(k,d){ let c=rkMeds.get(k); if(!c){ c={grp:new Map(),typ:{}}; rkMeds.set(k,c) }
+  const key=d.STABBR+"|"+d.Control; if(!c.grp.has(key)){ const vals=rows.filter(r=>!r.Special&&r.STABBR===d.STABBR&&r.Control===d.Control&&r[k]!=null).map(r=>r[k]); c.grp.set(key,vals.length>=RK_IMPUTE_MIN?{v:d3.median(vals),how:"state"}:null) }
+  const g=c.grp.get(key); if(g)return g;
+  if(!(d.Control in c.typ)) c.typ[d.Control]=d3.median(rows.filter(r=>!r.Special&&r.Control===d.Control),r=>r[k]);
+  return {v:c.typ[d.Control],how:"type"}; }
 const RKH={state:""};
 function rkSetTuition(){ for(const d of rows) d.Tuition=(RKH.state&&d.STABBR===RKH.state&&d.Tuition_in_state!=null)?d.Tuition_in_state:d.Tuition_out_of_state; rkStats.delete("Tuition"); rkMeds.delete("Tuition"); RKA.get("Tuition").short=RKH.state?"Tuition":"Tuition*"; }
 rkSetTuition();
@@ -531,7 +537,7 @@ function rkRank(cols,skipGeo){
     let ok=miss<=RK_MAXMISS&&miss<nw; /* at least one real value must remain */
     if(ok)for(const [k,r] of rk){const v=d[k]; if(v==null||v<r[0]||v>r[1]){ok=false;break}}
     if(!ok)continue;
-    const v={},est=new Set(); for(const c of cols){ let x=d[c.k]; if(x==null&&c.w>0){ x=rkMedByType(c.k,d.Control); if(x==null){ok=false;break} est.add(c.k) } v[c.k]=x; }
+    const v={},est=new Map(); for(const c of cols){ let x=d[c.k]; if(x==null&&c.w>0){ const g=rkImpute(c.k,d); x=g.v; if(x==null){ok=false;break} est.set(c.k,g.how) } v[c.k]=x; }
     if(!ok)continue;
     const parts=cols.map(c=>c.w>0?c.w*rkNorm(c,v[c.k]):0); items.push({d,parts,score:d3.sum(parts),v,est});
   }
@@ -638,7 +644,7 @@ function renderRankBody(){
   cg.select("rect.band").attr("width",L.tw+8); cg.select("text.tag").attr("x",L.tw+10); cg.select("rect.trk").attr("width",L.tw);
   cg.select("text.val").text(o=>{const k=R.fig[o.j].k,x=o.it.v[k]; return x==null?TEXT.figure.noData:(o.it.est.has(k)?"~":"")+rkFmt(k,x)}).attr("x",0);
   cg.select("rect.bar").attr("fill","var(--gry2)").attr("width",o=>{const c=R.fig[o.j],s=rkStat(c.k); return o.it.v[c.k]==null?0:Math.max(1.5,rkFrac(c.k,o.it.v[c.k])*L.tw)});
-  cg.on("mousemove",(e,o)=>{ rkHover(o.id); const c=R.fig[o.j],it=o.it,d=it.d; let h=rkTip(it),nm=esc(RKA.get(c.k).short),x=it.v[c.k],ex=it.est.has(c.k)?TEXT.figure.tipCellEst(nm,rkFmt(c.k,x),d.Control):x==null?TEXT.figure.tipCellNone(nm):TEXT.figure.tipCell(nm,rkFmt(c.k,x),c.dir>0?TEXT.figure.best.high:TEXT.figure.best.low); h=h.replace('<br><span class="tiph">',`<br>${ex}<br><span class="tiph">`); showTip(e,h)}).on("mouseleave",()=>{hideTip();rkHover(null)}).on("click",(e,o)=>rkPin(o.id));
+  cg.on("mousemove",(e,o)=>{ rkHover(o.id); const c=R.fig[o.j],it=o.it,d=it.d; let h=rkTip(it),nm=esc(RKA.get(c.k).short),x=it.v[c.k],ex=it.est.has(c.k)?TEXT.figure.tipCellEst(nm,rkFmt(c.k,x),d.Control,RK_STN[d.STABBR]||d.STABBR,it.est.get(c.k)):x==null?TEXT.figure.tipCellNone(nm):TEXT.figure.tipCell(nm,rkFmt(c.k,x),c.dir>0?TEXT.figure.best.high:TEXT.figure.best.low); h=h.replace('<br><span class="tiph">',`<br>${ex}<br><span class="tiph">`); showTip(e,h)}).on("mouseleave",()=>{hideTip();rkHover(null)}).on("click",(e,o)=>rkPin(o.id));
   const mg=svg.select("g.med"); mg.selectAll("*").remove();
   R.fig.forEach((c,j)=>{ const s=rkStat(c.k),med=d3.median(R.items,it=>it.d[c.k]); if(med==null)return; const x=L.x0(j)+rkFrac(c.k,med)*L.tw;
     mg.append("line").attr("x1",x).attr("x2",x).attr("y1",0).attr("y2",H-4).attr("stroke","var(--muted)").attr("stroke-dasharray","3 3").attr("stroke-opacity",.6).style("pointer-events","none").append("title").text(TEXT.figure.medianTip(R.items.length,rkFmt(c.k,med))); });
