@@ -92,7 +92,6 @@ UNITID,INSTNM,CITY,STABBR,ST_FIPS,LATITUDE,LONGITUDE,Control,Region,Special,Earn
 110778,Sofia University,Palo Alto,CA,6,37.4303,-122.1087,Private for-profit,Far West,,,,,,,,,,,,100.0,6926.0,3.98,
 111045,Haven University,Garden Grove,CA,6,33.7774,-117.9394,Private nonprofit,Far West,,,,,,,,,,7010.0,7010.0,9.7,1500.0,3.94,
 111081,California Institute of the Arts,Valencia,CA,6,34.3933,-118.5668,Private nonprofit,Far West,,41198.0,40774.0,66.7,82.4,25000.0,,77560.0,46080.0,58996.0,58996.0,24.2,10095.0,4.54,32.3
-111188,Cal Poly Maritime Academy,Vallejo,CA,6,38.0691,-122.2316,Public,Far West,1.0,94784.0,92930.0,59.7,77.5,24965.0,,29853.0,20555.0,9944.0,22544.0,25.1,12097.0,4.34,95.0
 111948,Chapman University,Orange,CA,6,33.793,-117.8525,Private nonprofit,Far West,,70070.0,61716.0,81.9,91.8,20500.0,1.0,83146.0,46555.0,64984.0,64984.0,19.4,13611.0,4.33,65.4
 111966,Charles R Drew University of Medicine and Science,Los Angeles,CA,6,33.9257,-118.2428,Private nonprofit,Far West,,83438.0,,29.6,50.0,18750.0,,39834.0,35558.0,23000.0,23000.0,53.6,9291.0,4.37,38.7
 112075,Concordia University-Irvine,Irvine,CA,6,33.6537,-117.8123,Private nonprofit,Far West,,65083.0,67088.0,58.3,74.8,24247.0,2.0,58682.0,28115.0,43480.0,43480.0,24.2,8069.0,3.97,66.0
@@ -176,7 +175,6 @@ UNITID,INSTNM,CITY,STABBR,ST_FIPS,LATITUDE,LONGITUDE,Control,Region,Special,Earn
 127918,Regis University,Denver,CO,8,39.7882,-105.0308,Private nonprofit,Rocky Mountains,,72105.0,58711.0,61.0,71.4,25000.0,4.0,54800.0,18397.0,46340.0,46340.0,31.8,8318.0,4.07,86.5
 127945,Rocky Mountain College of Art and Design,Lakewood,CO,8,39.7433,-105.0699,Private for-profit,Rocky Mountains,,42958.0,33103.0,31.8,54.0,31000.0,,37505.0,32363.0,20190.0,20190.0,48.4,5588.0,3.73,
 128106,Colorado State University Pueblo,Pueblo,CO,8,38.3086,-104.579,Public,Rocky Mountains,,55563.0,50802.0,39.7,64.2,21500.0,8.0,23937.0,10051.0,9720.0,17944.0,28.6,8216.0,3.82,94.9
-128328,United States Air Force Academy,USAF Academy,CO,8,39.011,-104.8914,Public,Rocky Mountains,1.0,,,87.5,96.6,,,,,,,,11610.0,4.55,14.1
 128391,Western Colorado University,Gunnison,CO,8,38.5499,-106.9191,Public,Rocky Mountains,,46833.0,45710.0,50.5,72.4,20250.0,,25736.0,16425.0,11318.0,24434.0,12.0,7628.0,4.16,99.7
 128498,Albertus Magnus College,New Haven,CT,9,41.3325,-72.9238,Private nonprofit,New England,,60144.0,,51.5,66.9,30964.0,,59407.0,34028.0,41908.0,41908.0,50.6,8245.0,3.91,59.3
 128744,University of Bridgeport,Bridgeport,CT,9,41.1647,-73.1902,Private nonprofit,New England,,50323.0,42486.0,41.2,61.3,25750.0,8.0,52957.0,27807.0,35760.0,35760.0,53.5,7399.0,3.84,83.0
@@ -196,7 +194,6 @@ UNITID,INSTNM,CITY,STABBR,ST_FIPS,LATITUDE,LONGITUDE,Control,Region,Special,Earn
 130314,University of Saint Joseph,West Hartford,CT,9,41.781,-72.7297,Private nonprofit,New England,,59908.0,,63.8,82.1,27000.0,,59900.0,27989.0,47278.0,47278.0,32.6,8639.0,4.16,78.6
 130493,Southern Connecticut State University,New Haven,CT,9,41.3332,-72.9479,Public,New England,,55043.0,54756.0,49.9,77.9,22250.0,6.0,29673.0,20857.0,13438.0,27378.0,40.8,11216.0,4.06,91.5
 130590,Trinity College,Hartford,CT,9,41.7475,-72.6909,Private nonprofit,New England,,90779.0,91434.0,83.8,90.0,23000.0,,87840.0,34832.0,70770.0,70770.0,13.8,11642.0,4.46,29.2
-130624,United States Coast Guard Academy,New London,CT,9,41.3758,-72.1016,Public,New England,1.0,,,92.7,98.6,,,,,,,,8217.0,4.64,22.4
 130697,Wesleyan University,Middletown,CT,9,41.5547,-72.6571,Private nonprofit,New England,,73897.0,,92.6,94.9,17000.0,,89020.0,30177.0,70342.0,70342.0,14.2,14100.0,4.54,16.5
 130776,Western Connecticut State University,Danbury,CT,9,41.4004,-73.4443,Public,New England,,59115.0,,51.8,73.2,24147.0,7.0,24877.0,17604.0,13401.0,16901.0,35.2,11406.0,4.2,87.0
 130794,Yale University,New Haven,CT,9,41.3112,-72.9267,Private nonprofit,New England,,100533.0,99674.0,95.7,98.8,12975.0,,88300.0,23777.0,67250.0,67250.0,20.4,22590.0,4.91,3.9
@@ -541,7 +538,6 @@ UNITID,INSTNM,CITY,STABBR,ST_FIPS,LATITUDE,LONGITUDE,Control,Region,Special,Earn
 161226,University of Maine at Farmington,Farmington,ME,23,44.6669,-70.1471,Public,New England,,44433.0,36064.0,51.5,72.8,24499.0,6.0,25822.0,16857.0,11308.0,23878.0,30.2,8643.0,4.17,96.7
 161235,University of Maine at Fort Kent,Fort Kent,ME,23,47.2504,-68.5893,Public,New England,,51077.0,,39.4,89.3,20160.0,,18703.0,7482.0,9420.0,14880.0,15.0,8219.0,3.96,97.9
 161253,University of Maine,Orono,ME,23,44.8993,-68.6693,Public,New England,,48653.0,42405.0,54.9,83.4,25000.0,5.0,27328.0,17510.0,13326.0,36756.0,23.3,11425.0,4.11,96.6
-161299,Maine Maritime Academy,Castine,ME,23,44.3897,-68.8043,Public,New England,1.0,89964.0,59967.0,58.2,81.7,27000.0,,31046.0,23414.0,15158.0,31102.0,24.6,,4.1,54.1
 161341,University of Maine at Presque Isle,Presque Isle,ME,23,46.6723,-68.0163,Public,New England,,40956.0,,51.6,58.4,16000.0,,19113.0,7035.0,9402.0,14862.0,24.3,7782.0,3.72,99.9
 161457,University of New England,Biddeford,ME,23,43.4586,-70.3854,Private nonprofit,New England,,55921.0,63966.0,68.4,79.4,25250.0,2.0,63245.0,38107.0,44210.0,44210.0,11.8,9669.0,4.11,91.6
 161509,Maine College of Art & Design,Portland,ME,23,43.6557,-70.261,Private nonprofit,New England,,40778.0,,51.6,71.7,27000.0,,60128.0,38338.0,42942.0,42942.0,28.6,7529.0,4.2,76.1
@@ -573,7 +569,6 @@ UNITID,INSTNM,CITY,STABBR,ST_FIPS,LATITUDE,LONGITUDE,Control,Region,Special,Earn
 163912,St. Mary's College of Maryland,St. Mary's City,MD,24,38.188,-76.431,Public,Mid East,,60110.0,57794.0,70.0,85.8,21000.0,,31865.0,18441.0,15298.0,31374.0,21.1,9044.0,4.12,68.6
 163976,St. John's College,Annapolis,MD,24,38.9816,-76.4914,Private nonprofit,Mid East,,51584.0,39402.0,71.4,82.7,27000.0,,55540.0,45597.0,40684.0,40684.0,20.1,8919.0,4.19,55.2
 164076,Towson University,Towson,MD,24,39.3936,-76.6112,Public,Mid East,,64390.0,59959.0,69.5,82.8,18718.0,3.0,28535.0,17413.0,11728.0,29820.0,35.8,9975.0,4.0,82.0
-164155,United States Naval Academy,Annapolis,MD,24,38.9805,-76.4817,Public,Mid East,1.0,,,92.9,97.3,,,,,,,,14161.0,4.59,9.3
 164173,Stevenson University,Owings Mills,MD,24,39.4264,-76.7758,Private nonprofit,Mid East,,62079.0,56737.0,68.5,78.8,26000.0,5.0,58394.0,26505.0,40560.0,40560.0,30.9,8822.0,4.04,78.9
 164216,Washington College,Chestertown,MD,24,39.2173,-76.0688,Private nonprofit,Mid East,,65518.0,53441.0,65.4,83.9,26956.0,,73314.0,27898.0,55326.0,55326.0,22.6,6768.0,4.42,56.9
 164270,McDaniel College,Westminster,MD,24,39.5842,-77.002,Private nonprofit,Mid East,,60663.0,55025.0,63.3,76.0,25000.0,,65294.0,21916.0,52081.0,52081.0,36.1,8473.0,4.01,77.9
@@ -614,7 +609,6 @@ UNITID,INSTNM,CITY,STABBR,ST_FIPS,LATITUDE,LONGITUDE,Control,Region,Special,Earn
 166656,Massachusetts College of Pharmacy and Health Sciences,Boston,MA,25,42.3368,-71.1012,Private nonprofit,New England,,125557.0,118037.0,62.0,74.0,25000.0,3.0,65022.0,39545.0,40530.0,40530.0,30.1,11769.0,4.15,85.2
 166674,Massachusetts College of Art and Design,Boston,MA,25,42.3369,-71.0993,Public,New England,,43582.0,42119.0,68.9,89.1,25755.0,,34239.0,24100.0,15400.0,43400.0,29.5,10690.0,4.21,76.3
 166683,Massachusetts Institute of Technology,Cambridge,MA,25,42.3592,-71.0932,Private nonprofit,New England,,143372.0,151864.0,96.4,99.1,14768.0,,82730.0,20111.0,62396.0,62396.0,19.3,24177.0,5.0,4.6
-166692,Massachusetts Maritime Academy,Buzzards Bay,MA,25,41.7391,-70.6241,Public,New England,1.0,82392.0,,74.1,86.8,25000.0,,31367.0,21582.0,11420.0,23722.0,19.0,10073.0,4.22,94.7
 166717,William James College,Newton,MA,25,42.295,-71.2033,Private nonprofit,New England,,,,,,,,,,,,55.6,9598.0,4.28,
 166850,Merrimack College,North Andover,MA,25,42.6683,-71.1242,Private nonprofit,New England,,75584.0,74605.0,70.0,79.3,27000.0,4.0,70038.0,37927.0,53962.0,53962.0,15.6,12316.0,3.94,70.0
 166869,MGH Institute of Health Professions,Boston,MA,25,42.375,-71.054,Private nonprofit,New England,,87130.0,,,,24961.0,,,,,,0.0,10516.0,4.35,
@@ -986,7 +980,6 @@ UNITID,INSTNM,CITY,STABBR,ST_FIPS,LATITUDE,LONGITUDE,Control,Region,Special,Earn
 196246,State University of New York at Plattsburgh,Plattsburgh,NY,36,44.6929,-73.4665,Public,Mid East,,56403.0,53916.0,58.5,73.2,21196.0,3.0,28244.0,17156.0,9035.0,18945.0,40.6,8116.0,4.15,78.4
 196255,SUNY Downstate Health Sciences University,Brooklyn,NY,36,40.6539,-73.9455,Public,Mid East,,109601.0,,,,12500.0,,,,,,3.2,11414.0,4.78,
 196264,Empire State University,Saratoga Springs,NY,36,43.0773,-73.7825,Public,Mid East,,54080.0,45571.0,41.2,65.7,18730.0,5.0,19699.0,11676.0,7648.0,17558.0,36.8,8539.0,3.96,
-196291,SUNY Maritime College,Throggs Neck,NY,36,40.8072,-73.7953,Public,Mid East,1.0,95951.0,94987.0,64.4,83.5,23250.0,,29786.0,22367.0,8589.0,19159.0,22.1,8873.0,4.31,72.4
 196307,Upstate Medical University,Syracuse,NY,36,43.0418,-76.14,Public,Mid East,,92257.0,86120.0,,,15000.0,,,,,,27.1,6956.0,4.9,
 196413,Syracuse University,Syracuse,NY,36,43.0366,-76.134,Private nonprofit,Mid East,,79164.0,79138.0,83.6,90.1,26000.0,3.0,84517.0,38793.0,65528.0,65528.0,17.1,13189.0,4.31,45.9
 196431,Talmudical Seminary Oholei Torah,Brooklyn,NY,36,40.6701,-73.9458,Private nonprofit,Mid East,,39230.0,,22.2,80.6,,,20353.0,10755.0,8750.0,8750.0,64.6,6365.0,4.12,77.2
@@ -995,8 +988,6 @@ UNITID,INSTNM,CITY,STABBR,ST_FIPS,LATITUDE,LONGITUDE,Control,Region,Special,Earn
 196680,Excelsior University,Albany,NY,36,42.7055,-73.863,Private nonprofit,Mid East,,78493.0,64869.0,,,13769.0,4.0,,,,,28.2,6944.0,3.31,
 196866,Union College,Schenectady,NY,36,42.8181,-73.9288,Private nonprofit,Mid East,,88604.0,80921.0,80.4,90.2,25337.0,,84561.0,34561.0,69039.0,69039.0,14.4,12031.0,4.42,43.9
 197018,United Talmudical Seminary,Brooklyn,NY,36,40.7057,-73.9591,Private nonprofit,Mid East,,25113.0,,58.1,90.8,,,22754.0,6640.0,15000.0,15000.0,87.4,4005.0,3.94,
-197027,United States Merchant Marine Academy,Kings Point,NY,36,40.8136,-73.763,Public,Mid East,1.0,90610.0,99831.0,82.4,84.5,8833.0,,9168.0,6174.0,895.0,895.0,7.8,11875.0,4.08,34.2
-197036,United States Military Academy,West  Point,NY,36,41.389,-73.9568,Public,Mid East,1.0,,,87.1,94.6,,,,,,,,12102.0,4.5,12.4
 197045,Utica University,Utica,NY,36,43.0962,-75.2729,Private nonprofit,Mid East,,63277.0,55691.0,56.2,70.7,22500.0,4.0,37205.0,19108.0,26930.0,26930.0,33.4,9148.0,4.01,92.0
 197133,Vassar College,Poughkeepsie,NY,36,41.6869,-73.8951,Private nonprofit,Mid East,,71366.0,70718.0,91.1,94.9,18625.0,,87419.0,39343.0,71030.0,71030.0,19.2,13587.0,4.54,18.6
 197142,Villa Maria College,Buffalo,NY,36,42.9122,-78.7968,Private nonprofit,Mid East,,38857.0,35300.0,31.4,76.5,21250.0,,36335.0,13494.0,28670.0,28670.0,64.8,5508.0,3.89,86.6
@@ -1596,42 +1587,6 @@ UNITID,INSTNM,CITY,STABBR,ST_FIPS,LATITUDE,LONGITUDE,Control,Region,Special,Earn
 240471,University of Wisconsin-River Falls,River Falls,WI,55,44.8534,-92.6226,Public,Great Lakes,,54458.0,49618.0,57.0,76.4,20500.0,2.0,19781.0,14054.0,9008.0,17470.0,20.8,8788.0,3.98,81.7
 240480,University of Wisconsin-Stevens Point,Stevens Point,WI,55,44.5296,-89.5709,Public,Great Lakes,,52021.0,49935.0,50.8,73.8,21503.0,3.0,20079.0,14559.0,9488.0,18508.0,28.7,7919.0,3.92,91.8
 240727,University of Wyoming,Laramie,WY,56,41.3118,-105.5793,Public,Rocky Mountains,,56880.0,55520.0,58.8,79.7,18000.0,4.0,24818.0,13599.0,7768.0,24178.0,22.8,10759.0,4.25,96.9
-240754,University of Guam,Mangilao,GU,66,13.433,144.804,Public,Outlying areas,,35946.0,31873.0,36.9,76.6,16786.0,13.0,14961.0,8598.0,6110.0,11414.0,45.3,10400.0,4.01,
-241191,Universidad Adventista de las Antillas,Mayaguez,PR,72,18.2057,-67.1112,Private nonprofit,Outlying areas,,28465.0,,36.4,79.5,15750.0,,16834.0,9919.0,8350.0,8350.0,79.1,3531.0,3.65,100.0
-241216,Atlantic University,Guaynabo,PR,72,18.3574,-66.1117,Private nonprofit,Outlying areas,,25272.0,,39.4,81.8,5457.0,,12986.0,6425.0,8280.0,8280.0,84.5,2891.0,3.39,
-241225,Universidad Central de Bayamon,Bayamón,PR,72,18.3989,-66.1808,Private nonprofit,Outlying areas,,25021.0,,34.4,80.0,9393.0,,12976.0,4827.0,5986.0,5986.0,78.4,2861.0,3.65,65.9
-241331,Albizu University-San Juan,San Juan,PR,72,18.4666,-66.1139,Private nonprofit,Outlying areas,,41544.0,35598.0,67.0,82.4,5500.0,,18382.0,9732.0,8505.0,8505.0,68.8,4085.0,3.27,100.0
-241386,Caribbean University-Carolina,Carolina,PR,72,18.3802,-65.96,Private nonprofit,Outlying areas,,22842.0,,44.4,71.4,10500.0,19.0,10710.0,5791.0,8844.0,8844.0,67.7,2100.0,3.45,
-241395,Pontifical Catholic University of Puerto Rico-Arecibo,Arecibo,PR,72,18.446,-66.6791,Private nonprofit,Outlying areas,,24908.0,24095.0,54.0,87.0,15500.0,12.0,18678.0,11117.0,6550.0,6550.0,68.8,4327.0,4.18,93.8
-241410,Pontifical Catholic University of Puerto Rico-Ponce,Ponce,PR,72,18.0017,-66.6171,Private nonprofit,Outlying areas,,24908.0,24095.0,48.6,83.1,15500.0,12.0,20508.0,13192.0,6650.0,6650.0,80.6,4545.0,3.67,98.1
-241614,Universidad Teologica del Caribe,Trujillo Alto,PR,72,18.3739,-66.0106,Private nonprofit,Outlying areas,,23536.0,,38.9,100.0,12050.0,,11510.0,9045.0,6660.0,6660.0,97.9,1110.0,3.46,
-241739,Universidad Ana G. Mendez-Cupey Campus,San Juan,PR,72,18.3872,-66.0616,Private nonprofit,Outlying areas,,24490.0,23517.0,30.8,68.6,14250.0,5.0,14214.0,7646.0,7750.0,7750.0,99.3,4389.0,3.7,
-241766,Puerto Rico Conservatory of Music,San Juan,PR,72,18.454,-66.0788,Public,Outlying areas,,19474.0,,66.7,87.5,8875.0,,12920.0,7260.0,3370.0,3850.0,61.7,5014.0,4.33,78.4
-241951,Escuela de Artes Plasticas y Diseno de Puerto Rico,San Juan,PR,72,18.4678,-66.1213,Public,Outlying areas,,21790.0,,44.8,72.3,,,9057.0,5669.0,4902.0,8502.0,78.1,3063.0,3.57,100.0
-242617,Inter American University of Puerto Rico-San German,San German,PR,72,18.0835,-67.0508,Private nonprofit,Outlying areas,,25416.0,,43.2,79.6,8500.0,4.0,16380.0,9148.0,5780.0,5780.0,83.0,5766.0,3.59,42.5
-242626,Inter American University of Puerto Rico-Aguadilla,Aguadilla,PR,72,18.4679,-67.1217,Private nonprofit,Outlying areas,,24776.0,,42.9,80.6,6250.0,3.0,16057.0,8742.0,5742.0,5742.0,82.8,5059.0,3.51,41.8
-242635,Inter American University of Puerto Rico-Arecibo,Arecibo,PR,72,18.4751,-66.759,Private nonprofit,Outlying areas,,24539.0,,38.9,71.3,9000.0,2.0,16625.0,9217.0,5780.0,5780.0,77.1,5468.0,3.54,38.2
-242644,Inter American University of Puerto Rico-Barranquitas,Barranquitas,PR,72,18.1828,-66.3032,Private nonprofit,Outlying areas,,23204.0,,38.0,73.2,5200.0,,16051.0,8726.0,5742.0,5742.0,88.4,5051.0,3.7,86.0
-242653,Inter American University of Puerto Rico-Metro,San Juan,PR,72,18.369,-66.0777,Private nonprofit,Outlying areas,,30821.0,29506.0,38.8,76.4,10975.0,2.0,16837.0,9788.0,5780.0,5780.0,66.5,5927.0,3.69,69.7
-242662,Inter American University of Puerto Rico-Ponce,Mercedita,PR,72,18.0074,-66.5785,Private nonprofit,Outlying areas,,26721.0,26239.0,41.4,68.6,6375.0,3.0,16065.0,9026.0,5780.0,5780.0,80.4,5587.0,3.58,33.7
-242680,Inter American University of Puerto Rico-Fajardo,Fajardo,PR,72,18.3292,-65.6481,Private nonprofit,Outlying areas,,23132.0,,37.7,76.3,5750.0,,16190.0,9230.0,5780.0,5780.0,82.7,5114.0,3.63,26.5
-242705,Inter American University of Puerto Rico-Bayamon,Bayamon,PR,72,18.3516,-66.1825,Private nonprofit,Outlying areas,,29936.0,28464.0,34.9,73.9,8250.0,,16324.0,9284.0,5780.0,5780.0,80.1,5400.0,3.49,39.6
-243106,University of Puerto Rico-Aguadilla,Aguadilla,PR,72,18.4987,-67.1379,Public,Outlying areas,,27997.0,,46.3,69.0,5500.0,,14498.0,7765.0,5954.0,5954.0,82.6,5687.0,3.87,81.4
-243115,University of Puerto Rico-Arecibo,Arecibo,PR,72,18.4692,-66.7411,Public,Outlying areas,,30512.0,,52.0,76.1,4500.0,,17710.0,10680.0,5354.0,5354.0,89.0,7301.0,3.84,59.2
-243133,University of Puerto Rico,Bayamon,PR,72,18.3714,-66.1435,Public,Outlying areas,,34409.0,33796.0,37.1,77.8,5500.0,,12501.0,8484.0,6284.0,6284.0,86.9,5869.0,3.82,35.3
-243142,University of Puerto Rico-Carolina,Carolina,PR,72,18.3921,-65.9902,Public,Outlying areas,,30626.0,,37.3,71.5,5500.0,,19396.0,12945.0,7986.0,7986.0,76.0,7539.0,3.76,54.5
-243151,University of Puerto Rico at Cayey,Cayey,PR,72,18.1188,-66.1621,Public,Outlying areas,,30958.0,,49.8,75.9,5000.0,,15909.0,10176.0,5354.0,5354.0,75.9,5701.0,3.94,53.0
-243179,University of Puerto Rico-Humacao,Humacao,PR,72,18.1466,-65.8386,Public,Outlying areas,,29521.0,,47.1,81.3,5500.0,,19547.0,12675.0,5364.0,5364.0,80.6,5890.0,4.02,54.8
-243197,University of Puerto Rico-Mayaguez,Mayaguez,PR,72,18.2111,-67.1392,Public,Outlying areas,,48992.0,47172.0,49.1,87.0,8250.0,3.0,21637.0,17936.0,5274.0,5274.0,64.9,8407.0,3.91,56.5
-243203,University of Puerto Rico-Medical Sciences,San Juan,PR,72,18.3965,-66.0749,Public,Outlying areas,,45953.0,,,,,,,,,,54.0,7294.0,4.59,
-243212,University of Puerto Rico at Ponce,Ponce,PR,72,17.9933,-66.6062,Public,Outlying areas,,31394.0,,46.2,73.0,5500.0,,17193.0,10990.0,5354.0,5354.0,82.6,5915.0,3.74,52.4
-243221,University of Puerto Rico-Rio Piedras,San Juan,PR,72,18.4028,-66.05,Public,Outlying areas,,35723.0,34813.0,50.3,77.2,5500.0,4.0,15118.0,9175.0,5354.0,5354.0,66.5,6128.0,4.09,54.6
-243346,Universidad Ana G. Mendez-Carolina Campus,Carolina,PR,72,18.4148,-65.9839,Private nonprofit,Outlying areas,,24328.0,23536.0,34.3,75.0,14500.0,6.0,14113.0,7761.0,7750.0,7750.0,90.5,4084.0,3.67,
-243443,Universidad del Sagrado Corazon,Santurce,PR,72,18.4412,-66.0596,Private nonprofit,Outlying areas,,31754.0,30903.0,52.1,79.1,16250.0,3.0,19728.0,12924.0,6410.0,6410.0,71.5,4546.0,3.62,58.0
-243577,Universidad Politecnica de Puerto Rico,Hato Rey,PR,72,18.4222,-66.0561,Private nonprofit,Outlying areas,,47540.0,45211.0,28.1,78.3,22564.0,8.0,23368.0,17540.0,9870.0,9870.0,62.2,4359.0,3.64,
-243586,Pontifical Catholic University of Puerto Rico-Mayaguez,Mayaguez,PR,72,18.1824,-67.1457,Private nonprofit,Outlying areas,,24908.0,24095.0,39.9,78.0,15500.0,12.0,18605.0,11502.0,6550.0,6550.0,80.4,4241.0,4.16,99.2
-243601,Universidad Ana G. Mendez-Gurabo Campus,Gurabo,PR,72,18.2396,-66.0063,Private nonprofit,Outlying areas,,26223.0,25297.0,31.4,75.1,13448.0,5.0,14224.0,7051.0,7750.0,7750.0,85.6,4488.0,3.65,
-243665,University of the Virgin Islands,Charlotte Amalie,VI,78,18.3442,-64.9729,Public,Outlying areas,,38681.0,37795.0,28.2,68.6,16800.0,,17771.0,7469.0,5957.0,16557.0,48.7,7379.0,4.06,99.0
 243744,Stanford University,Stanford,CA,6,37.4294,-122.1674,Private nonprofit,Far West,,124080.0,122170.0,91.9,98.2,12000.0,,87833.0,13807.0,65910.0,65910.0,19.2,25198.0,5.19,3.6
 243780,Purdue University-Main Campus,West Lafayette,IN,18,40.4282,-86.9144,Public,Great Lakes,,72424.0,66974.0,83.1,92.7,19500.0,2.0,24591.0,14600.0,9992.0,28794.0,13.0,14473.0,4.31,49.9
 243823,Parker University,Dallas,TX,48,32.8803,-96.8936,Private nonprofit,Southwest,,42091.0,39358.0,74.1,50.0,12288.0,,42167.0,29135.0,17893.0,17893.0,50.0,7013.0,4.02,
@@ -1648,8 +1603,6 @@ UNITID,INSTNM,CITY,STABBR,ST_FIPS,LATITUDE,LONGITUDE,Control,Region,Special,Earn
 262129,New College of Florida,Sarasota,FL,12,27.3849,-82.5586,Public,Southeast,,48082.0,51026.0,66.7,75.6,17375.0,,24449.0,7195.0,6916.0,29944.0,33.9,10340.0,4.33,73.2
 262165,Montana Bible College,Billings,MT,30,45.7418,-108.6157,Private nonprofit,Rocky Mountains,,,,,42.9,,,,,14640.0,14640.0,,,,
 363712,Yeshivah Gedolah Rabbinical College,Miami Beach,FL,12,25.7824,-80.1413,Private nonprofit,Southeast,,30667.0,,0.0,50.0,,,19300.0,12587.0,9300.0,9300.0,47.9,3599.0,3.88,
-363907,Caribbean University-Ponce,Ponce,PR,72,18.0066,-66.5942,Private nonprofit,Outlying areas,,22842.0,,36.7,76.0,10500.0,19.0,10000.0,4964.0,8844.0,8844.0,71.0,2281.0,3.13,
-363916,Caribbean University-Vega Baja,Vega Baja,PR,72,18.4449,-66.4032,Private nonprofit,Outlying areas,,22842.0,,50.0,65.0,10500.0,19.0,9936.0,5235.0,8844.0,8844.0,76.3,2185.0,3.27,
 366711,California State University-San Marcos,San Marcos,CA,6,33.1306,-117.159,Public,Far West,,62908.0,61200.0,54.6,78.6,17350.0,3.0,21649.0,10229.0,8082.0,20682.0,42.6,12046.0,3.93,95.1
 368452,Nossi College of Art and Design,Nashville,TN,47,36.2432,-86.7386,Private for-profit,Southeast,,35113.0,31651.0,41.8,88.0,33498.0,,27710.0,24044.0,20350.0,20350.0,57.2,7917.0,3.79,46.3
 375230,Yeshiva Gedolah Imrei Yosef D'spinka,Brooklyn,NY,36,40.6285,-73.9923,Private nonprofit,Mid East,,36545.0,,21.6,79.5,,,15989.0,5646.0,12500.0,12500.0,91.7,5622.0,3.62,
@@ -1678,7 +1631,6 @@ UNITID,INSTNM,CITY,STABBR,ST_FIPS,LATITUDE,LONGITUDE,Control,Region,Special,Earn
 426314,Embry-Riddle Aeronautical University-Worldwide,Daytona Beach,FL,12,29.1899,-81.0484,Private nonprofit,Southeast,,84131.0,75740.0,20.5,60.3,23666.0,4.0,24878.0,18725.0,12097.0,12097.0,25.5,9064.0,3.76,57.9
 428259,Ottawa University-Milwaukee,Brookfield,WI,55,43.0296,-88.1152,Private nonprofit,Great Lakes,,55552.0,46525.0,,,21500.0,7.0,,,,,41.7,6468.0,3.34,
 430184,Strayer University-Maryland,Baltimore,MD,24,38.8274,-76.918,Private for-profit,Mid East,,40092.0,33610.0,37.5,100.0,40621.0,11.0,,,13920.0,13920.0,62.7,8381.0,3.3,
-430670,San Juan Bautista School of Medicine,Caguas,PR,72,18.2205,-66.0504,Private nonprofit,Outlying areas,,,,69.2,88.9,,,12341.0,4946.0,6750.0,12747.0,85.0,,4.07,100.0
 433004,American University of Health Sciences,Signal Hill,CA,6,33.7968,-118.1714,Private for-profit,Far West,,93610.0,73308.0,50.0,100.0,40326.0,,,,24575.0,24575.0,45.6,11448.0,3.98,50.0
 433387,Western Governors University,Salt Lake City,UT,49,40.6848,-111.8698,Private nonprofit,Rocky Mountains,,60615.0,47707.0,46.2,64.6,11116.0,4.0,16728.0,12548.0,8658.0,8658.0,39.4,6375.0,3.44,
 433420,California Aeronautical University,Bakersfield,CA,6,35.4349,-119.0493,Private for-profit,Far West,,38361.0,,30.2,69.2,30705.0,,46233.0,36126.0,37667.0,37667.0,46.3,6232.0,4.33,
@@ -1708,7 +1660,6 @@ UNITID,INSTNM,CITY,STABBR,ST_FIPS,LATITUDE,LONGITUDE,Control,Region,Special,Earn
 443331,West Coast University-Texas,Richardson,TX,48,34.1871,-118.3994,Private for-profit,Southwest,,102672.0,99389.0,31.2,100.0,32946.0,1.0,55938.0,53020.0,36854.0,36854.0,44.8,9635.0,4.13,
 443340,Williamson Christian College,Franklin,TN,47,35.9562,-86.8283,Private nonprofit,Southeast,,37474.0,,66.7,50.0,,,,,16090.0,16090.0,30.0,1357.0,3.75,
 443410,DigiPen Institute of Technology,Redmond,WA,53,47.6887,-122.1506,Private for-profit,Far West,,79878.0,77463.0,61.0,76.2,27000.0,,55588.0,44446.0,38950.0,38950.0,22.5,10167.0,4.04,64.4
-443562,Dewey University-Hato Rey,Hato Rey,PR,72,18.4176,-66.043,Private nonprofit,Outlying areas,,19761.0,,53.7,56.7,5185.0,,11993.0,3577.0,8180.0,8180.0,93.7,2040.0,3.66,
 443766,Strayer University-Tennessee,Nashville,TN,47,35.0766,-89.901,Private for-profit,Southeast,,40092.0,33610.0,0.0,100.0,40621.0,11.0,25158.0,11645.0,13920.0,13920.0,86.9,8381.0,3.35,
 443784,Strayer University-Pennsylvania,Philadelphia,PA,42,40.1396,-74.963,Private for-profit,Mid East,,40092.0,33610.0,0.0,,40621.0,11.0,,,13920.0,13920.0,72.6,8381.0,3.23,
 444088,Brookline College-Albuquerque,Albuquerque,NM,35,35.0894,-106.6498,Private for-profit,Southwest,,29576.0,28260.0,47.1,0.0,9500.0,17.0,,37459.0,,,46.8,7366.0,3.92,
@@ -1894,7 +1845,6 @@ UNITID,INSTNM,CITY,STABBR,ST_FIPS,LATITUDE,LONGITUDE,Control,Region,Special,Earn
 493594,Yeshiva of Ocean,Greenfield Park,NY,36,41.733,-74.5017,Private nonprofit,Mid East,,,,61.5,88.2,,,17300.0,9083.0,9000.0,9000.0,54.4,6667.0,3.53,36.0
 493600,Congregation Talmidei Mesivta Tiferes Shmiel Aleksander,Brooklyn,NY,36,40.6242,-73.9948,Private nonprofit,Mid East,,,,25.9,100.0,,,25625.0,13075.0,14125.0,14125.0,78.1,3861.0,4.26,
 493664,Yeshivat Hechal Shemuel,Brooklyn,NY,36,40.6109,-73.9559,Private nonprofit,Mid East,,,,50.0,100.0,,,25480.0,13174.0,12380.0,12380.0,44.6,12083.0,4.16,100.0
-493673,Professional University Dr. Carlos J. Borrero Rios,Hato Rey,PR,72,18.4113,-66.0542,Private for-profit,Outlying areas,,,,,,,,,,6900.0,6900.0,,2763.0,3.37,
 493822,College Unbound,Providence,RI,44,41.8064,-71.4128,Private nonprofit,New England,,,,,85.7,12500.0,,27138.0,21108.0,11016.0,11016.0,68.6,,3.89,
 494162,Arizona College of Nursing-Dallas,Dallas,TX,48,32.9231,-96.76,Private for-profit,Southwest,,34657.0,33715.0,,68.8,9500.0,17.0,43045.0,38488.0,23987.0,23987.0,63.6,7414.0,3.86,100.0
 494542,Sattler College,Boston,MA,25,42.3606,-71.0621,Private nonprofit,New England,,,,81.2,75.0,,,,,787.0,787.0,0.0,8598.0,4.48,69.0
