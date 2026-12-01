@@ -6,13 +6,18 @@ Usage:
 
 Writes into the output folder:
     colleges_slim.csv    one row per Bachelor's-degree school, only the columns the tool uses (24)
+    schools_removed.csv  the schools removed in step 4, with the reason (for the report)
     field_programs.csv   Bachelor's programs per school (for the field-of-study filter)
     cip_names.csv        four-digit field code -> field name
 
 Filtering, in this order (the counts are printed):
     1. CURROPER = 1              school is currently operating
     2. PREDDEG = 3               predominant degree is a Bachelor's
-    3. Special = 1               9 military/maritime academies are flagged (the tool never ranks them)
+    3. Special = 1               9 military/maritime academies are flagged (by name)
+    4. REMOVED (decided 2026-12-01): the 9 military/maritime academies (free tuition with a service duty, so cost,
+       debt and earnings do not compare) and the schools in U.S. territories, Region "Outlying areas"
+       (Puerto Rico, Guam, U.S. Virgin Islands: outside the 50 states + DC, and not drawn on the map).
+       The removed schools and the reason are written to schools_removed.csv. The Citadel, VMI and Norwich are kept.
     Values "PrivacySuppressed", "PS", "NA", "NULL" and empty are missing.
 
 How to read this file: every line that starts with # explains the line(s) below it.
@@ -97,6 +102,15 @@ out["Region"] = np.where(region == "U.S. service schools", df["STABBR"].map(st_r
 pat = re.compile(r"Maritime|Merchant Marine Academy|Naval Academy|Coast Guard Academy|Air Force Academy|Military Academy", re.I)
 out["Special"] = np.where(df["INSTNM"].str.contains(pat), 1, np.nan)
 print(f"  flagged Special:                  {int(out['Special'].sum())}")
+
+# ---- FILTER 4: remove the academies and the territory schools; write them to schools_removed.csv with the reason
+reason = np.where(out["Special"] == 1, "Military/maritime academy",
+                  np.where(out["Region"] == "Outlying areas", "U.S. territory (not a state or DC)", ""))
+removed = out.loc[reason != "", ["UNITID", "INSTNM", "CITY", "STABBR", "Control"]].assign(Reason=reason[reason != ""])
+removed.to_csv(out_dir / "schools_removed.csv", index=False, lineterminator="\n")
+print(f"  removed (academies + territories): {len(removed)}  -> schools_removed.csv")
+df, out = df[reason == ""], out[reason == ""]
+print(f"  schools kept:                     {len(out):,}")
 
 # ---- The 14 ranking variables (slim name = raw column, with any change noted) ----
 # Earnings 10 years after entry, in dollars, rounded to whole dollars.
