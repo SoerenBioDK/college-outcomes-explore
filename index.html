@@ -807,6 +807,7 @@ function rkMapRings(){ const R=S.rank; if(!R.pos||!R.mapW)return; const svg=d3.s
      school with a thin line back to its true location. So schools at the same spot (e.g. campuses at one address) can be seen
      and picked one by one: moving the mouse 1 px on the map moves 4 px in the magnifier.
    - hover and click pick the school nearest to the cursor in this spread-out picture. Hidden while a box is dragged. */
+const RK_ZOOM_MAX=50;   /* deepest map zoom (was 12 until 2026-12-07); school symbols keep their size on screen */
 const RK_LENS_SPREAD=false;   /* pushing overlapping schools apart in the magnifier: OFF (2026-12-07); true = on again */
 const RK_LENS_M=4, rkLensR=()=>S.rank.big?70:Math.max(32,Math.min(60,Math.round(S.rank.mapW*.13)));   /* radius: about 43 px on the small map, 70 px on the big one */
 function rkLensLayout(){ const R=S.rank,K=R.zoom.k*RK_LENS_M,key=K.toFixed(4)+"|"+R.qtStamp;
@@ -892,7 +893,7 @@ function rkMapBuild(){
     if(e.type==="end"&&(!s||same)){ const o=rkMapNear(e.sourceEvent); if(o){ rkPin(o.d.UNITID); if(!s&&pv)R.mapG.call(R.brush.move,rkBoxScreen()); return; } if(same)return; }
     R.geoBox=sb; rkUpdate(false,{track:false}); });
   /* zoom: +/- buttons, Ctrl + wheel (plain wheel in the big map), drag to move when zoomed in, double-click is off */
-  R.zoomB=d3.zoom().scaleExtent([1,12]).extent([[0,0],[W,H]]).translateExtent([[0,0],[W,H]]).on("zoom",e=>{ R.zoom={k:e.transform.k,x:e.transform.x,y:e.transform.y}; rkMapPlace(); })
+  R.zoomB=d3.zoom().scaleExtent([1,RK_ZOOM_MAX]).extent([[0,0],[W,H]]).translateExtent([[0,0],[W,H]]).on("zoom",e=>{ R.zoom={k:e.transform.k,x:e.transform.x,y:e.transform.y}; rkMapPlace(); })
     .filter(e=>e.type==="wheel"?(R.big||e.ctrlKey||e.metaKey):(e.type==="dblclick"?false:(!e.button&&!e.shiftKey&&!e.ctrlKey&&R.zoom.k>1.001)));
   svg.call(R.zoomB).on("dblclick.zoom",null);
   R.mapG=svg.append("g").attr("class","brush").call(R.brush); if(R.geoBox)R.mapG.call(R.brush.move,rkBoxScreen());
