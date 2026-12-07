@@ -52,7 +52,13 @@ button.info:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #infoPop{position:fixed;z-index:75;max-width:340px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:12.5px;line-height:1.45;white-space:pre-line;box-shadow:0 6px 18px rgba(0,0,0,.2);display:none}
 
 /* ---------- layout: left sidebar (filters, importance, map) + main figure ---------- */
-#gridRank{grid-template-columns:300px minmax(0,1fr);align-items:start}
+#gridRank{grid-template-columns:340px minmax(0,1fr);align-items:start}
+/* map in the left column: the left column is 340 px (was 300) and the map also uses the panel's side padding,
+   so it is about 330 px wide instead of 276 (same proportions: height = 0.62 x width) */
+#rkMapBox{margin-left:-8px;margin-right:-8px}
+#rkMapBox.mapbig{margin:0}
+/* narrow windows (one column): the map would fill the whole page width, so cap it */
+@media (max-width:1000px){#rkMapBox{max-width:560px;width:100%;margin:0 auto;box-sizing:border-box}#rkMapBox.mapbig{max-width:none;width:auto;margin:0}}
 .rkside{display:flex;flex-direction:column;gap:10px;min-width:0}
 @media (max-width:1000px){#gridRank{grid-template-columns:minmax(0,1fr)}}
 .crit{gap:7px;padding:10px 12px}
@@ -73,14 +79,26 @@ button.info:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #rkMapLg{margin-bottom:6px;font-size:11px;gap:4px 10px}
 #rkMap{min-height:60px}
 #rkMapNote{margin:6px 0}
+/* hover box: the "Per variable" line is a small heading with a thin line above it */
+.tip .tiph{display:block;font-weight:700;margin:5px 0 2px;padding-top:4px;border-top:1px solid rgba(255,255,255,.35)}
 #rkMapBox{position:relative}
 #rkMapCtl{position:absolute;top:2px;right:2px;z-index:3;display:flex;gap:3px}
+/* The page always keeps room for the scrollbar. Without this, on computers with visible scrollbars (often Windows) the scrollbar
+   appeared and disappeared while a map box was dragged (the page height changes with the ranking), the map changed width,
+   was redrawn mid-drag and the box was lost. */
+html{overflow-y:scroll;scrollbar-gutter:stable}
+/* the legend sits BELOW the map: text that changes during a drag must not move the map under the mouse */
+#rkMapBox{padding-top:30px}
+#rkMapLg{margin:6px 0 0;min-height:16px}
+#rkMapBox.mapbig{padding-top:46px}
+#rkMapCtl button[aria-pressed="true"]{background:var(--sgrey);border-color:var(--gry2)}
+#rkMapCtl button svg{display:block;margin:auto}
 #rkMapCtl button{width:24px;height:24px;padding:0;line-height:1;font-size:15px;font-weight:700;border:1px solid var(--gry);background:var(--panel);color:var(--fg);border-radius:4px;cursor:pointer}
 #rkMapCtl button:hover{background:var(--sgrey)}
 #rkMapBox.mapbig{position:fixed;inset:3vh 3vw;z-index:60;background:var(--panel);border:1px solid var(--gry);border-radius:8px;padding:12px 14px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45);overflow:auto}
 #rkMapBox.mapbig #rkMapCtl{top:10px;right:12px}
 #rkMapBox.mapbig #rkMapCtl button{width:30px;height:30px;font-size:18px}
-#rkMapBox.mapbig #rkMap{margin-top:30px}
+#rkMapBox.mapbig #rkMap{margin-top:0}
 
 /* ---------- main figure: toolbar, legend and the two SVGs (header, rows) ---------- */
 .rktool{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
@@ -157,8 +175,8 @@ svg text{fill:var(--fg)}
         <div class="field"><label for="rkState" data-text="map.state"></label><select id="rkState"></select></div>
       </div>
       <div id="rkMapBox">
-        <div id="rkMapCtl"><button type="button" id="rkMapIn">+</button><button type="button" id="rkMapOut">&minus;</button><button type="button" id="rkMapReset">&#8634;</button><button type="button" id="rkMapBig">&#x2922;</button></div>
-        <div class="legend" id="rkMapLg"></div><div id="rkMap"></div><p class="sub" id="rkMapNote"></p>
+        <div id="rkMapCtl"><button type="button" id="rkMapIn">+</button><button type="button" id="rkMapOut">&minus;</button><button type="button" id="rkMapReset">&#8634;</button><button type="button" id="rkMapBig">&#x2922;</button><button type="button" id="rkMapLens" aria-pressed="true"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="5.8" cy="5.8" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 9L12.8 12.8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button></div>
+        <div id="rkMap"></div><div class="legend" id="rkMapLg"></div><p class="sub" id="rkMapNote"></p>
         <button type="button" id="rkGeoClear" data-text="map.clearBox"></button>
       </div>
     </section>
@@ -301,8 +319,10 @@ const TEXT = {
     add: "+ Add a variable",
     equal: "Equal",
     homeNone: "Choose your state",
+    homeIntl: "I live outside the U.S.",
     homeNoteNone: "* No home state chosen yet, so tuition is the out-of-state price for every school.",
-    homeNote: name => `Tuition is the in-state price for public schools in ${name} and the out-of-state price for all other schools.`
+    homeNote: name => `Tuition is the in-state price for public schools in ${name} and the out-of-state price for all other schools.`,
+    homeNoteIntl: "Tuition is the out-of-state price for every school (students from outside the U.S. do not get the in-state price at public schools)."
   },
 
   /* ---------- left panel 3: region, state and map ---------- */
@@ -313,10 +333,12 @@ const TEXT = {
     state: "State",
     stateAll: "All states",
     stateAllInRegion: "All states in this region",
-    hint: "Drag a box to rank only schools inside it.",
+    hint: "Hover to magnify. Drag a box to rank only schools inside it.",
+    dotsTitle: "Ranked school (shape = type)", dotsOut: "outside your box",
+    lensOn: "Magnifier on: click to turn it off", lensOff: "Magnifier off: click to turn it on",
     boxNote: (inside, all) => `${inside.toLocaleString("en-US")} of ${all.toLocaleString("en-US")} schools inside your box are ranked.`,
     clearBox: "Clear map selection",
-    hintZoom: "Drag to move the map. Hold Shift and drag to draw a box.",
+    hintZoom: "Drag to move the map. Hold Shift and drag to draw a box. Hover to magnify.",
     zoomIn: "Zoom in", zoomOut: "Zoom out", zoomReset: "Show the whole map",
     expand: "Make the map bigger", collapse: "Close the big map (Esc)"
   },
@@ -347,7 +369,7 @@ const TEXT = {
     tipCellEst: (name, value, type, state, how) => how === "state"
       ? `<b>${name}</b>: no data. The median of ${type.toLowerCase()} schools in ${state} (${value}) is used.`
       : `<b>${name}</b>: no data, and ${state} has too few ${type.toLowerCase()} schools. The median of all ${type.toLowerCase()} schools (${value}) is used.`,
-    tipHead: "Per variable (100% = best school):",
+    tipHead: "Per variable (100% = best school)",
     tipVar: (name, pct) => `${name}: <b>${pct}%</b>`,
     tipRank: (rank, score) => `Rank ${rank} · score ${score} of 100`,
     tipPin: pinned => `Click to ${pinned ? "unpin" : "pin"} this school`,
@@ -393,9 +415,6 @@ const VARIABLES=[
  ["Tuition","Tuition","Tuition and required fees per year. For public schools in your home state this is the in-state price, for all other schools the out-of-state price (choose your home state in the top panel)",-1,"$"],
  ["Cost_of_attendance","Cost of attendance","Cost of attendance per year (tuition, housing, books)",-1,"$"],
  ["Net_price","Net price (after grants)","Average yearly price after grants and scholarships, for students with U.S. federal aid. Public schools: in-state students only",-1,"$"],
- ["Pell_share","Pell share","% of students with Pell grants (access)",1,"%"],
- ["Earnings_10yr_inc_low","Earnings, low inc.","Median earnings 10 yrs, family income $30k or less",1,"$"],
- ["Faculty_salary_month","Faculty salary","Average monthly pay per full-time instructor",1,"$"],
  ["Instruction_spend_log10","Spending per student","Instruction spending per student per year, in dollars (the score and the histogram use a log scale, because a few schools spend far more than the rest)",1,"$log"],
  ["Admission_rate","Admission rate","Admission rate (lower = more selective)",-1,"%"]];
 
@@ -432,7 +451,7 @@ const regionOf=g=>stateRegion.get(fipsToAbbr.get(+g.id));
 const S={view:"rank"}; // all page state; the Rank tab keeps its own in S.rank
 const $=id=>document.getElementById(id);
 const tip=$("tip");
-function showTip(e,html){tip.innerHTML=html;tip.style.opacity=1;const w=tip.offsetWidth;let x=e.clientX+14,y=e.clientY+14;if(x+w>innerWidth-8)x=e.clientX-w-14;if(y+tip.offsetHeight>innerHeight-8)y=e.clientY-tip.offsetHeight-14;tip.style.left=x+"px";tip.style.top=y+"px";}
+function showTip(e,html,gap){gap=gap||14;tip.innerHTML=html;tip.style.opacity=1;const w=tip.offsetWidth;let x=e.clientX+gap,y=e.clientY+gap;if(x+w>innerWidth-8)x=e.clientX-w-gap;if(y+tip.offsetHeight>innerHeight-8)y=e.clientY-tip.offsetHeight-gap;tip.style.left=x+"px";tip.style.top=y+"px";}
 const hideTip=()=>{tip.style.opacity=0};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let raf=0; const later=fn=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(fn)};
@@ -509,7 +528,7 @@ function rkImpute(k,d){ let c=rkMeds.get(k); if(!c){ c={grp:new Map(),typ:{}}; r
   const g=c.grp.get(key); if(g)return g;
   if(!(d.Control in c.typ)) c.typ[d.Control]=d3.median(rows.filter(r=>!r.Special&&r.Control===d.Control),r=>r[k]);
   return {v:c.typ[d.Control],how:"type"}; }
-const RKH={state:""};
+const RKH={state:""}, RK_INTL="INTL"   /* "I live outside the U.S.": no state matches, so every school uses the out-of-state price */;
 function rkSetTuition(){ for(const d of rows) d.Tuition=(RKH.state&&d.STABBR===RKH.state&&d.Tuition_in_state!=null)?d.Tuition_in_state:d.Tuition_out_of_state; rkStats.delete("Tuition"); rkMeds.delete("Tuition"); RKA.get("Tuition").short=RKH.state?"Tuition":"Tuition*"; }
 rkSetTuition();
 /* position of a value along its column (0..1): bars start at zero; a variable stored as log10 ($log) runs from the lowest to the highest school on the log scale, the same scale as its histogram */
@@ -596,9 +615,9 @@ function rkSetOne(k,pct){ const R=S.rank,cols=R.cols,c=cols.find(x=>x.k===k); if
   const m=.02,nk=others.length,ex=d3.sum(others,x=>Math.max(0,x.w-m)); others.forEach(x=>x.w=m+(ex>0?Math.max(0,x.w-m)/ex:1/nk)*(1-t-m*nk)); c.w=t; rkUpdate(true,{animate:true,light:true}); }
 function rkShift(i,dw){ const cs=S.rank.cols,a=cs[i],b=cs[i+1],m=.02; dw=Math.max(m-a.w,Math.min(b.w-m,dw)); a.w+=dw; b.w-=dw; rkUpdate(true,{track:true,light:true}); }
 function rkRemove(k){ const R=S.rank; if(R.cols.length<2)return; const i=R.cols.findIndex(c=>c.k===k); R.cols.splice(i,1); delete R.ranges[k]; rkUpdate(true,{animate:true}); rkFillAdd(); }
-function rkFillAdd(){ const s=$("rkAdd"),used=new Set(S.rank.cols.map(c=>c.k)); s.innerHTML=""; const o0=document.createElement("option"); o0.value=""; o0.textContent=TEXT.weights.add; s.appendChild(o0); s.style.display=S.rank.cols.length>=8?"none":"";
-  if(S.rank.cols.length<8)RK_ATTRS.filter(a=>!used.has(a[0])).forEach(a=>{const o=document.createElement("option");o.value=a[0];o.textContent=a[1];s.appendChild(o)}); s.value=""; }
-function rkAdd(k){ const R=S.rank; if(!k||R.cols.length>=8)return; const used=new Set(R.cols.map(c=>c.color)),color=RK_COL.find(c=>!used.has(c))||RK_COL[0],n=R.cols.length; R.cols.push({k,imp:5,w:0,dir:RKA.get(k).dir,color}); rkUpdate(true,{animate:true}); rkFillAdd(); }
+function rkFillAdd(){ const s=$("rkAdd"),used=new Set(S.rank.cols.map(c=>c.k)); s.innerHTML=""; const o0=document.createElement("option"); o0.value=""; o0.textContent=TEXT.weights.add; s.appendChild(o0); s.style.display=S.rank.cols.length>=9?"none":"";
+  if(S.rank.cols.length<9)RK_ATTRS.filter(a=>!used.has(a[0])).forEach(a=>{const o=document.createElement("option");o.value=a[0];o.textContent=a[1];s.appendChild(o)}); s.value=""; }
+function rkAdd(k){ const R=S.rank; if(!k||R.cols.length>=9)return; const used=new Set(R.cols.map(c=>c.color)),color=RK_COL.find(c=>!used.has(c))||RK_COL[0],n=R.cols.length; R.cols.push({k,imp:5,w:0,dir:RKA.get(k).dir,color}); rkUpdate(true,{animate:true}); rkFillAdd(); }
 let rkWSig="";
 function rkWeightsUI(){ const R=S.rank,host=$("rkW"),sig=R.cols.map(c=>c.k).join("|");
   if(sig!==rkWSig){ rkWSig=sig; host.innerHTML=""; R.cols.forEach(c=>{ const nm=esc(RKA.get(c.k).short),row=document.createElement("div"); row.className="wr"; row.dataset.k=c.k;
@@ -612,7 +631,7 @@ function rkCount(){ const R=S.rank,n=R.items.length,f=Object.keys(R.ranges).leng
 const reduced=matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* Hover box of a school: name, place, rank and score, then one line per variable: the school's 0–100% mark (100% = best school in the data; direction already taken into account). */
 const rkTip=it=>{const d=it.d,R=S.rank; /* it.parts[i] = this school's share of the score from variable R.fig[i]; points = part x 100, maximum = weight share x 100 */
-  return `<b>${esc(d.INSTNM)}</b><br>${esc(d.CITY)}, ${esc(d.STABBR)}${rkOut(d)?" ★ U.S. territory, not a state":""} · ${esc(d.Control)}<br>${TEXT.figure.tipRank(it.rank,(it.score*100).toFixed(1))}<br><span class="tiph">${TEXT.figure.tipHead}</span><br>`+R.fig.map(c=>{ const x=it.v[c.k]; return x==null?TEXT.figure.tipVarNone(esc(RKA.get(c.k).short)):TEXT.figure.tipVar(esc(RKA.get(c.k).short),Math.round(rkNorm(c,x)*100))+(it.est.has(c.k)?TEXT.figure.tipEst:"")}).join("<br>")+`<br><i>${TEXT.figure.tipPin(R.pins.includes(d.UNITID))}</i>`};
+  return `<b>${esc(d.INSTNM)}</b><br>${esc(d.CITY)}, ${esc(d.STABBR)}<br>${TEXT.figure.tipRank(it.rank,(it.score*100).toFixed(1))}<span class="tiph">${TEXT.figure.tipHead}</span>`+R.fig.map(c=>{ const x=it.v[c.k]; return x==null?TEXT.figure.tipVarNone(esc(RKA.get(c.k).short)):TEXT.figure.tipVar(esc(RKA.get(c.k).short),Math.round(rkNorm(c,x)*100))+(it.est.has(c.k)?TEXT.figure.tipEst:"")}).join("<br>")};
 /* Each pinned school gets one colour (slot 0-7 = --pin0 ... --pin7 in css/style.css); a colour stays with its school until it is unpinned. Maximum 8 pins. */
 const RK_MAXPINS=8;
 const rkPinCol=id=>{const s=S.rank.slot.get(id); return s==null?"var(--dot)":`var(--pin${s})`};
@@ -697,7 +716,36 @@ function rkHistMark(){
   });
 }
 function rkHover(id){ const R=S.rank; if(R.hov===id)return; R.hov=id; rkMapRings(); rkFigStyle(); }
-function rkMapRings(){ const R=S.rank; if(!R.pos||!R.mapW)return; const p=R.hov!=null?R.pos.get(R.hov):null; const q=p?rkSp(p):[0,0]; d3.select("#rkMap circle.ringh").style("display",p?null:"none").attr("cx",q[0]).attr("cy",q[1]); }
+/* MAP LOOK (ColorBrewer Greys): states light grey, ranked schools dark grey with a thin white outline (so neighbours stay apart),
+   schools outside a drawn box light grey. Pins keep their Dark2 colours. */
+const RK_DOT_COL="#525252", RK_DOT_OUT="#bdbdbd";
+/* Hover: no ring. The hovered school's dot is drawn bigger with a white outline; a numbered (top/pinned) circle grows a little. */
+function rkMapRings(){ const R=S.rank; if(!R.pos||!R.mapW)return; const svg=d3.select("#rkMap svg"); if(svg.empty())return;
+  const id=R.hov, p=id!=null?R.pos.get(id):null, hs=svg.select("g.hi").selectAll("g.h"), inHi=!hs.filter(it=>it.d.UNITID===id).empty();
+  hs.select("circle").attr("r",it=>it.d.UNITID===id?10.5:8);
+  const d=p&&!inHi?R.byId.get(id):null, h=svg.select("path.hovdot");
+  if(!d){ h.style("display","none"); } else { const q=rkSp(p); h.style("display",null).attr("transform",`translate(${q[0]},${q[1]})`).attr("d",rkMapSym.size(110).type(RK_SHAPE[d.Control]||d3.symbolCircle)()).attr("fill",RK_DOT_COL).attr("stroke","#fff").attr("stroke-width",1.6); }
+  rkLensDraw(R.lensC); }
+/* MAGNIFIER (loupe): a circle of radius RK_LENS_R pixels that follows the mouse and shows the map RK_LENS_M times larger,
+   so schools in dense areas (e.g. New York, Boston) can be told apart and picked. Hidden while a box is dragged. Button turns it on/off.
+   The tooltip is pushed outside the magnifier. */
+const RK_LENS_M=4, rkLensR=()=>S.rank.big?70:Math.max(32,Math.min(60,Math.round(S.rank.mapW*.13)));   /* radius follows the map size: about 35 px on the small map, 70 px on the big one */
+function rkLensDraw(c){ const R=S.rank,svg=d3.select("#rkMap svg"); if(svg.empty())return; const g=svg.select("g.lens");
+  if(!c||!R.lensOn||R.drag||!R.qt){ g.style("display","none"); return; }
+  const z=R.zoom,m=RK_LENS_M,r=rkLensR(),K=z.k*m,tx=c[0]*(1-m)+z.x*m,ty=c[1]*(1-m)+z.y*m,P=o=>[o.x*K+tx,o.y*K+ty];
+  g.style("display",null); g.selectAll("circle.lc").attr("cx",c[0]).attr("cy",c[1]).attr("r",r);
+  g.select("g.lw").attr("transform",`translate(${tx},${ty}) scale(${K})`).selectAll("path").attr("stroke-width",.8/K);
+  const b=rkBp(c),rb=(r+8)/K,near=[];
+  R.qt.visit((nd,x0,y0,x1,y1)=>{ if(!nd.length){ let q=nd; do{ const o=q.data; if(Math.abs(o.x-b[0])<=rb&&Math.abs(o.y-b[1])<=rb)near.push(o); }while((q=q.next)); } return x0>b[0]+rb||x1<b[0]-rb||y0>b[1]+rb||y1<b[1]-rb; });
+  near.sort((a,b2)=>(a.ins-b2.ins)||((a.id===R.hov)-(b2.id===R.hov)));
+  g.select("g.ld").selectAll("path").data(near,o=>o.id).join("path").attr("transform",o=>{const q=P(o);return `translate(${q[0]},${q[1]})`})
+    .attr("d",o=>rkMapSym.size(o.id===R.hov?170:(o.ins?70:30)).type(RK_SHAPE[o.d.Control]||d3.symbolCircle)()).attr("fill",o=>o.ins?RK_DOT_COL:RK_DOT_OUT).attr("stroke","#fff").attr("stroke-width",o=>o.id===R.hov?1.8:.9);
+  const hi=rkHi().filter(it=>{const p=R.pos.get(it.d.UNITID); return p&&Math.abs(p[0]-b[0])<=rb&&Math.abs(p[1]-b[1])<=rb});
+  const hg=g.select("g.lh").selectAll("g.h").data(hi,it=>it.d.UNITID).join(e=>{const q=e.append("g").attr("class","h"); q.append("circle"); q.append("text"); return q});
+  hg.attr("transform",it=>{const p=R.pos.get(it.d.UNITID),q=P({x:p[0],y:p[1]});return `translate(${q[0]},${q[1]})`});
+  hg.select("circle").attr("r",it=>it.d.UNITID===R.hov?11:9).style("fill",it=>R.pins.includes(it.d.UNITID)?rkPinCol(it.d.UNITID):"var(--dot)").attr("stroke","#fff").attr("stroke-width",1.5);
+  hg.select("text").attr("text-anchor","middle").attr("dy","0.35em").attr("font-size",9).attr("font-weight",700).style("fill","var(--bg)").style("font-family","var(--mono)").text(it=>it.rank); }
+function rkLensSet(on){ const R=S.rank; R.lensOn=on; const b=$("rkMapLens"); b.setAttribute("aria-pressed",on?"true":"false"); b.title=on?TEXT.map.lensOn:TEXT.map.lensOff; b.setAttribute("aria-label",b.title); rkLensDraw(on?R.lensC:null); }
 /* zoom helpers: dots and the box are stored in "base" pixels (the unzoomed map); the screen position is base*k + offset */
 const rkSp=p=>{const z=S.rank.zoom; return [p[0]*z.k+z.x,p[1]*z.k+z.y]};
 const rkBp=p=>{const z=S.rank.zoom; return [(p[0]-z.x)/z.k,(p[1]-z.y)/z.k]};
@@ -710,8 +758,9 @@ function rkMapPlace(){ const R=S.rank,z=R.zoom,svg=d3.select("#rkMap svg"); if(s
   $("rkMapNote").textContent=R.geoBox?TEXT.map.boxNote(R.items.length,R.popN||R.items.length):(z.k>1.001?TEXT.map.hintZoom:TEXT.map.hint); }
 function rkMapBigSet(on){ const R=S.rank; if(R.big===on)return; R.big=on; $("rkMapBox").classList.toggle("mapbig",on); $("rkMapBig").innerHTML=on?"&times;":"&#x2922;"; $("rkMapBig").title=$("rkMapBig").ariaLabel=on?TEXT.map.collapse:TEXT.map.expand; rkMapUpdate(); }
 function rkMapClearBrush(){ const R=S.rank; if(R.mapG&&R.brush)R.mapG.call(R.brush.move,null); }
-function rkMapNear(ev){ const R=S.rank; if(!R.qt)return null; const [sx,sy]=d3.pointer(ev,d3.select("#rkMap svg").node()),[x,y]=rkBp([sx,sy]); return R.qt.find(x,y,9/R.zoom.k); }
+function rkMapNear(ev){ const R=S.rank; if(!R.qt)return null; const [sx,sy]=d3.pointer(ev,d3.select("#rkMap svg").node()),[x,y]=rkBp([sx,sy]); return R.qt.find(x,y,9/R.zoom.k/(R.lensOn?RK_LENS_M:1)); }
 function rkMapBuild(){
+  if(S.rank.drag)return false;          /* never redraw the map while a box is being dragged (that broke the drag) */
   const R=S.rank,host=$("rkMap"),W=Math.max(260,Math.round(host.clientWidth)),H=R.big?Math.max(260,Math.min(Math.round(W*.62),window.innerHeight-130)):Math.round(W*.62);
   const rs=R.region+"|"+R.state,key=W+"|"+H+"|"+rs; if(R.mapKey===key&&host.firstChild)return false;
   /* a box drawn before a resize (expand/close) is carried over: the same map, only scaled */
@@ -721,10 +770,11 @@ function rkMapBuild(){
   if(carry&&carry[0]&&carry[1]){ const a=proj(carry[0]),c=proj(carry[1]); if(a&&c)R.geoBox=[[Math.min(a[0],c[0]),Math.min(a[1],c[1])],[Math.max(a[0],c[0]),Math.max(a[1],c[1])]]; }
   const svg=d3.select(host).append("svg").attr("width",W).attr("height",H).attr("role","img").attr("aria-label","Map of the ranked schools. Highlighted schools are large and numbered. Drag a rectangle to rank only the schools inside it.").style("overflow","hidden");
   svg.append("g").attr("class","world").selectAll("path").data(states.features).join("path").attr("d",path).attr("fill","var(--sgrey)").attr("stroke","var(--panel)").attr("stroke-width",.8);
+  R.byId=new Map(rows.map(d=>[d.UNITID,d])); R.lensC=null;
   R.pos=new Map(); for(const d of rows){ if(d.LATITUDE==null||d.LONGITUDE==null)continue; const p=proj([d.LONGITUDE,d.LATITUDE]); if(p)R.pos.set(d.UNITID,p); }
   svg.append("g").attr("class","dots").style("pointer-events","none");
   /* box: plain drag when the whole map is shown; when zoomed in, plain drag moves the map and Shift+drag draws the box */
-  R.brush=d3.brush().extent([[0,0],[W,H]]).keyModifiers(false).filter(e=>!e.ctrlKey&&!e.button&&(e.shiftKey||R.zoom.k<=1.001)).on("brush end",e=>{ if(!e.sourceEvent)return; const s=e.selection,sb=s?[rkBp(s[0]),rkBp(s[1])]:null,pv=R.geoBox,same=!!(sb&&pv&&sb.flat().every((v,i)=>Math.abs(v-pv.flat()[i])<.5/R.zoom.k));
+  R.brush=d3.brush().on("start.flag",e=>{ if(e.sourceEvent){ R.drag=true; rkLensDraw(null); } }).extent([[0,0],[W,H]]).keyModifiers(false).filter(e=>!e.ctrlKey&&!e.button&&(e.shiftKey||R.zoom.k<=1.001)).on("brush end",e=>{ if(e.type==="end")R.drag=false; if(!e.sourceEvent)return; const s=e.selection,sb=s?[rkBp(s[0]),rkBp(s[1])]:null,pv=R.geoBox,same=!!(sb&&pv&&sb.flat().every((v,i)=>Math.abs(v-pv.flat()[i])<.5/R.zoom.k));
     if(e.type==="end"&&(!s||same)){ const o=rkMapNear(e.sourceEvent); if(o){ rkPin(o.d.UNITID); if(!s&&pv)R.mapG.call(R.brush.move,rkBoxScreen()); return; } if(same)return; }
     R.geoBox=sb; rkUpdate(false,{track:false}); });
   /* zoom: +/- buttons, Ctrl + wheel (plain wheel in the big map), drag to move when zoomed in, double-click is off */
@@ -732,9 +782,18 @@ function rkMapBuild(){
     .filter(e=>e.type==="wheel"?(R.big||e.ctrlKey||e.metaKey):(e.type==="dblclick"?false:(!e.button&&!e.shiftKey&&!e.ctrlKey&&R.zoom.k>1.001)));
   svg.call(R.zoomB).on("dblclick.zoom",null);
   R.mapG=svg.append("g").attr("class","brush").call(R.brush); if(R.geoBox)R.mapG.call(R.brush.move,rkBoxScreen());
-  R.mapG.selectAll(".overlay,.selection").style("cursor","crosshair").on("mousemove.tip",function(e){ const o=rkMapNear(e); if(o){ const it=S.rank.items.find(x=>x.d.UNITID===o.d.UNITID),d=o.d; showTip(e,it?rkTip(it):`<b>${esc(d.INSTNM)}</b><br>${esc(d.CITY)}, ${esc(d.STABBR)}<br>${TEXT.figure.outsideBox}`); rkHover(d.UNITID); } else { hideTip(); rkHover(null); } }).on("mouseleave.tip",()=>{hideTip();rkHover(null)});
+  R.mapG.selectAll(".overlay,.selection").style("cursor","crosshair").on("mousemove.tip",function(e){ R.lensC=d3.pointer(e,svg.node()); rkLensDraw(R.lensC); const o=rkMapNear(e); if(o){ const it=S.rank.items.find(x=>x.d.UNITID===o.d.UNITID),d=o.d; showTip(e,it?rkTip(it):`<b>${esc(d.INSTNM)}</b><br>${esc(d.CITY)}, ${esc(d.STABBR)}<br>${TEXT.figure.outsideBox}`,R.lensOn&&!R.drag?Math.round(rkLensR()*.75)+8:14); rkHover(d.UNITID); } else { hideTip(); rkHover(null); } }).on("mouseleave.tip",()=>{R.lensC=null; rkLensDraw(null); hideTip(); rkHover(null)});
   svg.append("g").attr("class","hi").style("pointer-events","none");
-  svg.append("circle").attr("class","ringh").attr("r",11).attr("fill","none").attr("stroke","var(--median)").attr("stroke-width",2.2).style("display","none").style("pointer-events","none");
+  /* layers above the dots: hovered dot, numbered circles (top schools and pins), magnifier on top (it lets the mouse through) */
+  svg.insert("path","g.brush").attr("class","hovdot").style("display","none").style("pointer-events","none");
+  svg.select("g.hi").raise();
+  const lens=svg.append("g").attr("class","lens").style("pointer-events","none").style("display","none");
+  lens.append("clipPath").attr("id","rkLensClip").append("circle").attr("class","lc");
+  const lc=lens.append("g").attr("clip-path","url(#rkLensClip)");
+  lc.append("circle").attr("class","lc").attr("fill","var(--panel)");
+  lc.append("g").attr("class","lw").selectAll("path").data(states.features).join("path").attr("d",path).attr("fill","var(--sgrey)").attr("stroke","var(--panel)");
+  lc.append("g").attr("class","ld"); lc.append("g").attr("class","lh");
+  lens.append("circle").attr("class","lc").attr("fill","none").attr("stroke","var(--gry2)").attr("stroke-width",1.5);
   return true;
 }
 const rkMapSym=d3.symbol();
@@ -745,13 +804,13 @@ function rkMapUpdate(){
   const dat=pop.filter(it=>R.pos.has(it.d.UNITID)).map(it=>{const p=R.pos.get(it.d.UNITID),ins=inIt.has(it.d.UNITID),o={id:it.d.UNITID,d:it.d,x:p[0],y:p[1],ins}; pts.push(o); return o});
   R.qt=d3.quadtree().x(o=>o.x).y(o=>o.y).addAll(pts);
   const svg=d3.select("#rkMap svg");
-  svg.select("g.dots").selectAll("path").data(dat,o=>o.id).join("path").attr("transform",o=>{const q=rkSp([o.x,o.y]);return `translate(${q[0]},${q[1]})`}).attr("d",o=>rkMapSym.size(o.ins?22:10).type(RK_SHAPE[o.d.Control]||d3.symbolCircle)()).attr("fill","var(--muted)").attr("fill-opacity",o=>o.ins?(R.pins.length?.3:.6):.22);
+  svg.select("g.dots").selectAll("path").data(dat,o=>o.id).join("path").attr("transform",o=>{const q=rkSp([o.x,o.y]);return `translate(${q[0]},${q[1]})`}).attr("d",o=>rkMapSym.size(o.ins?26:12).type(RK_SHAPE[o.d.Control]||d3.symbolCircle)()).attr("fill",o=>o.ins?RK_DOT_COL:RK_DOT_OUT).attr("fill-opacity",o=>o.ins?.9:.8).attr("stroke","#fff").attr("stroke-width",o=>o.ins?.6:.4).sort((a,b)=>a.ins-b.ins);
   const hi=rkHi().filter(it=>R.pos.has(it.d.UNITID)),gh=svg.select("g.hi");
   const hg=gh.selectAll("g.h").data(hi,it=>it.d.UNITID).join(e=>{const g=e.append("g").attr("class","h"); g.append("circle"); g.append("text"); return g});
   hg.attr("transform",it=>{const p=rkSp(R.pos.get(it.d.UNITID));return `translate(${p[0]},${p[1]})`});
   hg.select("circle").attr("r",8).style("fill",it=>R.pins.includes(it.d.UNITID)?rkPinCol(it.d.UNITID):"var(--dot)").attr("stroke","var(--panel)").attr("stroke-width",1.5);
   hg.select("text").attr("text-anchor","middle").attr("dy","0.35em").attr("font-size",hi.length>9?8:9).attr("font-weight",700).style("fill","var(--bg)").style("font-family","var(--mono)").text(it=>it.rank);
-  $("rkMapLg").innerHTML="";
+  $("rkMapLg").innerHTML=`<span><svg width="11" height="11"><circle cx="5.5" cy="5.5" r="4" fill="${RK_DOT_COL}" stroke="#fff"/></svg> ${TEXT.map.dotsTitle}</span>`+(R.geoBox?`<span><svg width="9" height="9"><circle cx="4.5" cy="4.5" r="3" fill="${RK_DOT_OUT}"/></svg> ${TEXT.map.dotsOut}</span>`:"");
   R.popN=pop.length; $("rkMapNote").textContent=R.geoBox?TEXT.map.boxNote(R.items.length,pop.length):(R.zoom.k>1.001?TEXT.map.hintZoom:TEXT.map.hint);
   $("rkGeoClear").style.display=R.geoBox?null:"none"; rkMapRings();
 }
@@ -796,6 +855,9 @@ function rkSetup(){
   const rkZ=f=>{const R=S.rank,svg=d3.select("#rkMap svg"); if(!svg.empty()&&R.zoomB)svg.transition().duration(160).call(R.zoomB.scaleBy,f)};
   $("rkMapIn").addEventListener("click",()=>rkZ(1.6)); $("rkMapOut").addEventListener("click",()=>rkZ(1/1.6));
   $("rkMapReset").addEventListener("click",()=>{const R=S.rank,svg=d3.select("#rkMap svg"); if(!svg.empty()&&R.zoomB)svg.transition().duration(160).call(R.zoomB.transform,d3.zoomIdentity)});
+  S.rank.lensOn=true; rkLensSet(true); $("rkMapLens").addEventListener("click",()=>rkLensSet(!S.rank.lensOn));
+  /* safety: a drag always ends when the mouse button is released, even outside the map */
+  window.addEventListener("pointerup",()=>{ if(S.rank.drag)setTimeout(()=>{S.rank.drag=false},0) },true);
   $("rkMapBig").addEventListener("click",()=>rkMapBigSet(!S.rank.big));
   document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&S.rank.big)rkMapBigSet(false) });
   $("rkGeoClear").addEventListener("click",()=>{S.rank.geoBox=null; rkMapClearBrush(); rkUpdate(false,{track:false})});
@@ -805,8 +867,8 @@ function rkSetup(){
   $("rkClear").addEventListener("click",()=>{const R=S.rank; R.geoBox=null; rkMapClearBrush(); R.ranges={}; R.q=""; R.type="All"; R.group=""; R.field=""; R.region=""; R.state=""; rkApplyField(); rkFillField(); rkFillRegion(); $("rkQ").value=""; rkSyncControls(); rkUpdate(true,{track:false})});
   $("rkQ").addEventListener("input",e=>{S.rank.q=e.target.value; later(()=>rkUpdate(false,{track:false}))});
   rkFillAdd(); rkFillFilterAdd();
-  const hs=$("rkHome"); [["",TEXT.weights.homeNone]].concat([...new Set(rows.map(d=>d.STABBR))].sort((a,b)=>(RK_STN[a]||a).localeCompare(RK_STN[b]||b)).map(a=>[a,RK_STN[a]||a])).forEach(([v,l])=>{const e=document.createElement("option"); e.value=v; e.textContent=l; hs.appendChild(e)});
-  const homeNote=()=>{ $("rkHomeNote").textContent=RKH.state?TEXT.weights.homeNote(RK_STN[RKH.state]||RKH.state):TEXT.weights.homeNoteNone; $("rkHomeBox").classList.toggle("need",!RKH.state); }; homeNote();
+  const hs=$("rkHome"); [["",TEXT.weights.homeNone],[RK_INTL,TEXT.weights.homeIntl]].concat([...new Set(rows.map(d=>d.STABBR))].sort((a,b)=>(RK_STN[a]||a).localeCompare(RK_STN[b]||b)).map(a=>[a,RK_STN[a]||a])).forEach(([v,l])=>{const e=document.createElement("option"); e.value=v; e.textContent=l; hs.appendChild(e)});
+  const homeNote=()=>{ $("rkHomeNote").textContent=RKH.state===RK_INTL?TEXT.weights.homeNoteIntl:RKH.state?TEXT.weights.homeNote(RK_STN[RKH.state]||RKH.state):TEXT.weights.homeNoteNone; $("rkHomeBox").classList.toggle("need",!RKH.state); }; homeNote();
   hs.addEventListener("change",e=>{ RKH.state=e.target.value; rkSetTuition(); delete S.rank.ranges.Tuition; rkWSig=null; homeNote(); rkUpdate(true,{track:false}); rkFillFilterAdd(); });
 }
 let rkFirst=true;
