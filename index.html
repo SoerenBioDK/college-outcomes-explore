@@ -95,6 +95,7 @@ button.info:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .tip .tcsec{padding:7px 11px 8px}
 .tip .tcsec.o{border-top:1px solid rgba(255,255,255,.18)}
 .tip .tcl{font-size:10.5px;opacity:.7;margin-bottom:4px}
+.tip .tcc{font-size:11px;margin:-1px 0 5px;display:flex;align-items:center;gap:5px}
 .tip .tg{display:grid;grid-template-columns:minmax(0,1fr) 78px auto;gap:3px 8px;align-items:center}
 .tip .tg .th{font-size:10px;opacity:.6}
 .tip .tg.g4{grid-template-columns:minmax(0,1fr) 50px auto}
@@ -199,7 +200,7 @@ svg text{fill:var(--fg)}
       <div class="rkctl"><select id="rkAdd" aria-label="Add a variable"></select><button type="button" id="rkReset" data-text="weights.equal"></button></div>
     </section>
 
-    <section class="panel" aria-label="Region, state and map">
+    <section class="panel" aria-label="Map">
       <h3 id="tRM" data-text="map.title"></h3>
       <div class="fpair">
         <div class="field"><label for="rkRegion" data-text="map.region"></label><select id="rkRegion"></select></div>
@@ -319,7 +320,7 @@ const TEXT = {
   filters: {
     title: "Filter schools",
     count: n => `${n.toLocaleString("en-US")} schools`,                 // bold number under the title
-    countTip: (n, all, vars) => `${n.toLocaleString("en-US")} of ${all.toLocaleString("en-US")} schools pass your filters and have values for the ${vars} chosen variables, with at most two missing. A missing value is replaced by the median of the schools in the same state and of the same type (all schools of that type if the state has fewer than three) and drawn dashed. Ranks are counted among these schools.`,
+    countTip: (n, all, vars) => `${n.toLocaleString("en-US")} of ${all.toLocaleString("en-US")} schools pass your filters and are ranked on the ${vars} chosen variables. A missing value is replaced by the median of the schools in the same state and of the same type (all schools of that type if the state has fewer than three) and drawn dashed; "Conf." left of the rank is the share of your weights that rests on real values. Ranks are counted among these schools.`,
     field: "Field of study",
     group: "Field group",
     groupAny: "Any group",
@@ -358,7 +359,7 @@ const TEXT = {
 
   /* ---------- left panel 3: region, state and map ---------- */
   map: {
-    title: "Region, state and map",
+    title: "Map",
     region: "Region",
     regionAll: "All regions",
     state: "State",
@@ -385,6 +386,10 @@ const TEXT = {
     headTitle: "Your ranking",
     headSub: "by your weights",
     headRank: "Rank",
+    headConf: "Conf.",
+    legendConf: "Conf. = share of your weights that rests on real (not imputed) values",
+    tipConf: (pct, n, imp) => imp === 0 ? `Data confidence: 100% (all ${n} values real)`
+      : `Data confidence: ${pct}% (${imp} of ${n} values imputed, ${100 - pct}% of your weights)`,
     headSchool: "School",
     // header above each variable column (right half)
     highBest: "↑ high = best",
@@ -393,7 +398,7 @@ const TEXT = {
     medianTip: (n, value) => `Median of the ${n} ranked schools: ${value}`,
     // hover text on a school
     noData: "no data",
-    legendEst: "no data: median of schools in the same state and of the same type used",
+    legendEst: "no data, estimated value",
     tipEst: " (imputed)",
     tipVarEst: (name, pct) => `${name}: <b>~${pct}%</b> <i>(imputed)</i>`,
     tipEstNote: (type, state, how) => how === "type"
@@ -432,10 +437,10 @@ const TEXT = {
       "How much does each of these matter to you? 10 means a lot, 0 means not at all. Other variables can be added.",
 
     map:
-      "Each dot is a school. Drag a box on the map to rank only the schools inside it.",
+      "Each symbol is a school. Drag a box on the map to rank only the schools inside it.",
 
     figure:
-      "Your 15 best matches, best at the top. The score (0\u2013100) adds up how well a school does on each variable, weighted by your sliders. Pin a school to highlight its values on the variables you picked. Click it again to unpin."
+      "Your 15 best matches, best at the top. The score (0\u2013100) adds up how well a school does on each variable, weighted by your sliders. Conf. is the share of your weights based on real (not filled-in) data. Pin a school to highlight its values on the variables you picked. Click it again to unpin."
   }
 };
 
@@ -566,7 +571,7 @@ const rkStats=new Map();
 function rkStat(k){ if(!rkStats.has(k)){const v=rows.map(d=>d[k]).filter(x=>x!=null); rkStats.set(k,{lo:d3.min(v),hi:d3.max(v),vals:v});} return rkStats.get(k); }
 /* Tuition depends on the home state: a virtual column "Tuition" = in-state price for public schools in the chosen home state, out-of-state price otherwise (private schools charge the same to everyone). Without a home state the out-of-state price is used and the name gets a * */
 /* Missing values (idea from LineUp, section 4.7): a school that lacks up to RK_MAXMISS of the chosen variables is still ranked. Each missing value is replaced by the MEDIAN of the other schools in the SAME STATE and of the SAME TYPE (Public / Private nonprofit / Private for-profit); if fewer than RK_IMPUTE_MIN schools in that state and type have a value, the median of all schools of that type is used. The cell is drawn dashed with "~". A school missing more than RK_MAXMISS chosen variables is not ranked. A variable with importance 0 is ignored and never excludes a school. (Tested on the data: state + type guessed hidden values better than type alone or state alone for all 13 variables.) */
-const RK_MAXMISS=2, RK_IMPUTE_MIN=3, rkMeds=new Map();
+const RK_MAXMISS=Infinity, RK_IMPUTE_MIN=3,   /* no limit: every chosen variable may be imputed (decided 2026-12-07); the data-confidence bars show how much is imputed */ rkMeds=new Map();
 function rkImpute(k,d){ let c=rkMeds.get(k); if(!c){ c={grp:new Map(),typ:{}}; rkMeds.set(k,c) }
   const key=d.STABBR+"|"+d.Control; if(!c.grp.has(key)){ const vals=rows.filter(r=>!r.Special&&r.STABBR===d.STABBR&&r.Control===d.Control&&r[k]!=null).map(r=>r[k]); c.grp.set(key,vals.length>=RK_IMPUTE_MIN?{v:d3.median(vals),how:"state"}:null) }
   const g=c.grp.get(key); if(g)return g;
@@ -597,7 +602,7 @@ function rkRank(cols,skipGeo){
     if(R.fieldSet&&!R.fieldSet.has(d.UNITID))continue;
     if(!skipGeo&&R.geoBox&&!rkInBox(d))continue;
     let miss=0; for(const c of cols)if(c.w>0&&d[c.k]==null)miss++;
-    let ok=miss<=RK_MAXMISS&&miss<nw; /* at least one real value must remain */
+    let ok=miss<=RK_MAXMISS; /* (until 2026-12-07 at least one real value had to remain: miss<nw) */
     if(ok)for(const [k,r] of rk){const v=d[k]; if(v==null||v<r[0]||v>r[1]){ok=false;break}}
     if(!ok)continue;
     const v={},est=new Map(); for(const c of cols){ let x=d[c.k]; if(x==null&&c.w>0){ const g=rkImpute(c.k,d); x=g.v; if(x==null){ok=false;break} est.set(c.k,g.how) } v[c.k]=x; }
@@ -620,16 +625,16 @@ const rkHi=()=>{const R=S.rank; return R.pins.length?R.items.filter(it=>R.pins.i
 function rkSetWeights(ws){ const t=d3.sum(ws); S.rank.cols.forEach((c,i)=>c.w=ws[i]/t); }
 function rkLines(t,m){ if(m<4)return[]; const cut=s=>s.length>m?s.slice(0,m-1)+"…":s; if(t.length<=m)return[t]; const w=t.split(" "); let a=w[0],i=1; while(i<w.length&&(a+" "+w[i]).length<=m){a+=" "+w[i];i++} const b=w.slice(i).join(" "); return [cut(a),b?cut(b):""]; }
 function rkLayout(){
-  const n=S.rank.cols.length,avail=Math.round($("rkWrap").clientWidth||900),nameX=60,nameW=210,LW=nameX+nameW+14,gap=30,cw=Math.max(100,Math.floor((avail-LW-RK_LBL)/n)),tw=cw-gap;
+  const n=S.rank.cols.length,avail=Math.round($("rkWrap").clientWidth||900),nameX=88,nameW=210,LW=nameX+nameW+14,gap=30,cw=Math.max(100,Math.floor((avail-LW-RK_LBL)/n)),tw=cw-gap;
   return {k:Math.min(1,avail/(LW+n*cw+RK_LBL)),W:LW+n*cw+RK_LBL,nameX,nameW,LW,cw,gap,tw,x0:j=>LW+j*cw+gap};
 }
 function rkHistReal(k,b){ const s=rkStat(k),bins=Array(b).fill(0); for(const v of s.vals)bins[Math.min(b-1,Math.floor((v-s.lo)/((s.hi-s.lo)||1)*b))]++; return bins; }
-function rkLegend(){ $("lgRP").innerHTML=RK_TYPES.map(t=>`<span><b style="font-size:13px">${RK_GLYPH[t]}</b> ${t}</span>`).join("")+`<span><svg width="22" height="9" aria-hidden="true" style="vertical-align:-1px"><rect x=".7" y=".7" width="20.6" height="7.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="3 2"/></svg> ${TEXT.figure.legendEst}</span>`; }
+function rkLegend(){ $("lgRP").innerHTML=RK_TYPES.map(t=>`<span><b style="font-size:13px">${RK_GLYPH[t]}</b> ${t}</span>`).join("")+`<span><svg width="22" height="9" aria-hidden="true" style="vertical-align:-1px"><rect x=".7" y=".7" width="20.6" height="7.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="3 2"/></svg> ${TEXT.figure.legendEst}</span><span>${TEXT.figure.legendConf}</span>`; }
 function renderRankHeader(){
   const R=S.rank,L=rkLayout(),svg=d3.select("#rkHead").attr("width",L.W*L.k).attr("height",RK_HH*L.k).attr("viewBox",`0 0 ${L.W} ${RK_HH}`); /* L.k < 1 on narrow windows: the whole figure is scaled down so it always fits and the school names stay visible */
   let g=svg.select("g.main"); if(g.empty())g=svg.append("g").attr("class","main");
   const lab=(cls,x,y,t,anchor,big)=>{let e=g.select("text."+cls); if(e.empty())e=g.append("text").attr("class",cls).style("fill",big?"var(--fg)":"var(--muted)").style("font-size",big?"14px":"11px").style("font-weight",big?700:600); e.attr("x",x).attr("y",y).attr("text-anchor",anchor||"start").text(t)};
-  lab("ttl",4,16,TEXT.figure.headTitle,"start",true); lab("ttl2",4,31,TEXT.figure.headSub); lab("hrank",L.nameX-22,RK_HH-6,TEXT.figure.headRank,"end"); lab("hname",L.nameX,RK_HH-6,TEXT.figure.headSchool); 
+  lab("ttl",4,16,TEXT.figure.headTitle,"start",true); lab("ttl2",4,31,TEXT.figure.headSub); lab("hrank",L.nameX-22,RK_HH-6,TEXT.figure.headRank,"end"); lab("hconf",4,RK_HH-6,TEXT.figure.headConf,"start"); lab("hname",L.nameX,RK_HH-6,TEXT.figure.headSchool); 
   // right side: one header per variable (name, direction, histogram of all schools with a range brush)
   g.selectAll("g.hc").data(R.fig,c=>c.k).join(e=>{const h=e.append("g").attr("class","hc"); h.append("text").attr("class","nm1").style("font-size","12px").style("font-weight",700); h.append("text").attr("class","nm2").style("font-size","12px").style("font-weight",700);
       h.append("g").attr("class","dirb").attr("role","button").attr("tabindex",0).style("cursor","pointer").append("text").style("font-size","10.5px").style("fill","var(--muted)");
@@ -674,6 +679,11 @@ function rkCount(){ const R=S.rank,n=R.items.length,f=Object.keys(R.ranges).leng
   $("sR").textContent=TEXT.filters.count(n); $("sR").title=TEXT.filters.countTip(n,rows.length,R.cols.length); }
 const reduced=matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* Hover box of a school: name, place, rank and score, then one line per variable: the school's 0–100% mark (100% = best school in the data; direction already taken into account). */
+/* DATA CONFIDENCE of a ranked school, in %: the share of your weights that rests on real values
+   = 100% minus the weights of the chosen variables that had to be imputed for this school.
+   Example with 4 equal weights (25% each): 1 imputed -> 75%; with Earnings at 40% imputed -> 60%. All imputed -> 0%. */
+function rkConf(it){ const R=S.rank, imp=it.est?it.est.size:0, n=R.fig.filter(c=>c.w>0).length||1;
+  const wi=d3.sum(R.fig,c=>(c.w>0&&it.est&&it.est.has(c.k))?c.w:0); return {pct:Math.round((1-wi)*100),n,imp}; }
 /* HOVER BOX ("details on demand"), a dark card (the mark column was replaced by Weight and Points on 2026-12-07):
    header = rank badge (pin colour if pinned, else dark grey), name, city/state, score out of 100; a line in the same colour;
    "In your ranking" = the table's variables: mark 0-100% (100% = best school, small grey bar) and the real value (imputed: dashed box with ~);
@@ -685,7 +695,7 @@ const rkTip=it=>{const d=it.d,R=S.rank,T=TEXT.figure,col=R.pins.includes(d.UNITI
     if(x==null)return `<span>${nm}</span><span class="tcn2">${w}</span><span class="tcv">${T.tipNoData}</span>`;
     const e=it.est.has(c.k);
     return `<span>${nm}</span><span class="tcn2">${w}</span><span class="tcv${e?" est":""}">${e?"~":""}${rkFmt(c.k,x)}</span>`; }).join("");
-  const sec1=`<div class="tcsec"><div class="tcl">${T.tipInRank}</div><div class="tg g4"><span class="th">${T.tipColVar}</span><span class="th r">${T.tipColW}</span><span class="th r">${T.tipColVal}</span>${rows}</div>${rkTipEstNote(it)}</div>`;
+  const sec1=`<div class="tcsec"><div class="tcl">${T.tipInRank}</div><div class="tcc">${T.tipConf(rkConf(it).pct,rkConf(it).n,rkConf(it).imp)}</div><div class="tg g4"><span class="th">${T.tipColVar}</span><span class="th r">${T.tipColW}</span><span class="th r">${T.tipColVal}</span>${rows}</div>${rkTipEstNote(it)}</div>`;
   return `<div class="tc">${head}${sec1}${rkTipOther(d)}</div>`; };
 /* Under the ranked lines: how the "~" values were filled in (same state and type; all schools of the type if the state has too few) */
 const rkTipEstNote=it=>{ if(!it.est||!it.est.size)return ""; const d=it.d,h=new Set(it.est.values()),how=h.size>1?"mixed":[...h][0];
@@ -730,9 +740,10 @@ function renderRankBody(){
   R.fig.forEach((c,j)=>{ const s=rkStat(c.k),med=d3.median(R.items,it=>it.d[c.k]); if(med==null)return; const x=L.x0(j)+rkFrac(c.k,med)*L.tw;
     mg.append("line").attr("x1",x).attr("x2",x).attr("y1",0).attr("y2",H-4).attr("stroke","var(--muted)").attr("stroke-dasharray","3 3").attr("stroke-opacity",.6).style("pointer-events","none").append("title").text(TEXT.figure.medianTip(R.items.length,rkFmt(c.k,med))); });
   // left block: the LineUp-style ranking
-  const rg=svg.select("g.left").selectAll("g.row").data(left,it=>it.d.UNITID).join(e=>{const g=e.append("g").attr("class","row").attr("transform",it=>`translate(0,${P0.get(it.d.UNITID)*RH})`); g.append("rect").attr("class","hit").attr("height",RH-2); g.append("text").attr("class","chg").style("font-size","10.5px").style("font-weight",700).style("font-family","var(--mono)").style("pointer-events","none"); g.append("text").attr("class","rk").attr("text-anchor","end").style("font-size","12px").style("font-family","var(--mono)").style("pointer-events","none"); g.append("path").attr("class","tdot").style("pointer-events","none"); g.append("text").attr("class","nmx").style("font-size","12.5px").style("pointer-events","none");   return g});
+  const rg=svg.select("g.left").selectAll("g.row").data(left,it=>it.d.UNITID).join(e=>{const g=e.append("g").attr("class","row").attr("transform",it=>`translate(0,${P0.get(it.d.UNITID)*RH})`); g.append("rect").attr("class","hit").attr("height",RH-2); g.append("text").attr("class","conf").style("font-size","10.5px").style("font-family","var(--mono)").style("pointer-events","none"); g.append("text").attr("class","chg").style("font-size","10.5px").style("font-weight",700).style("font-family","var(--mono)").style("pointer-events","none"); g.append("text").attr("class","rk").attr("text-anchor","end").style("font-size","12px").style("font-family","var(--mono)").style("pointer-events","none"); g.append("path").attr("class","tdot").style("pointer-events","none"); g.append("text").attr("class","nmx").style("font-size","12.5px").style("pointer-events","none");   return g});
   T(rg).attr("transform",it=>`translate(0,${P0.get(it.d.UNITID)*RH})`);
   rg.select("rect.hit").attr("x",2).attr("y",1).attr("width",L.LW-4).attr("rx",3);
+  rg.select("text.conf").attr("x",4).attr("y",18).text(it=>rkConf(it).pct+"%").style("fill",it=>rkConf(it).pct<100?"var(--fg)":"#969696").style("font-weight",it=>rkConf(it).pct<100?700:400);
   rg.select("text.rk").attr("x",L.nameX-22).attr("y",18).style("fill","var(--muted)").text(it=>it.rank);
   rg.select("path.tdot").attr("transform",`translate(${L.nameX-10},14)`).attr("d",it=>rkSymPath(it.d.Control)).attr("fill","var(--fg)").attr("fill-opacity",.7);
   const age=performance.now()-(R.chgT||0), live=!!R.chg&&(reduced||age<3600), dOf=it=>live&&R.chg.get(it.d.UNITID)||0, fade=reduced?1:age<1200?1:Math.max(0,1-(age-1200)/2200);
