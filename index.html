@@ -88,6 +88,7 @@ button.info:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .tip .tcn{flex:1;min-width:0;display:flex;flex-direction:column}
 .tip .tcn b{font-size:13px}
 .tip .tcn span{font-size:11px;opacity:.75}
+.tip .tcn span.tcfield{opacity:.9;margin-top:2px;font-style:italic}
 .tip .tcs{flex:none;display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}
 .tip .tcs span{font-size:10px;opacity:.7}
 .tip .tcs b{font:700 18px/1.15 var(--mono)}
@@ -385,6 +386,11 @@ const TEXT = {
     // header above the ranking (left half)
     headTitle: "",
     headSub: "",
+    /* top-left of the ranking figure: the field-of-study choice */
+    headFieldLab: "Field of study", headGroupLab: "Field group", headFieldAll: "All fields",
+    /* hover box: the school's programs in the chosen field / field group */
+    tipField: name => `Your field: ${name}`,
+    tipGroup: (group, names) => `In ${group}: ${names}`,
     headRank: "Rank",
     headConf: "Conf.",
     legendConf: "Conf. = share of your weights that rests on real (not imputed) values",
@@ -540,6 +546,7 @@ const ROWBYID=new Map(rows.map(d=>[d.UNITID,d])), PROGBYFIELD=(()=>{ /* programs
   const best=new Map(), nz=v=>v==null?-1:v;
   for(const g0 of [...PROG.values()].flat()){ if(g0.e5==null||g0.db==null||!ROWBYID.has(g0.u))continue; const g=FIELD_MERGES[g0.c]?Object.assign({},g0,{c:FIELD_MERGES[g0.c]}):g0, k=g.u+"|"+g.c, cur=best.get(k); if(!cur||nz(g.n)>nz(cur.n))best.set(k,g); }
   return d3.group([...best.values()],g=>g.c); })();
+const PROGBYSCHOOL=new Map(); for(const [c,a] of PROGBYFIELD)for(const g of a){ if(!PROGBYSCHOOL.has(g.u))PROGBYSCHOOL.set(g.u,[]); PROGBYSCHOOL.get(g.u).push(c); }   /* school -> its field codes (same programs as the field filter) */
 const GROUPS=[...FIELD_GROUPS,[FIELD_OTHER,[]]]; // defined in the "FIELD OF STUDY SETTINGS" block near the top of this file
 const G2=new Map(GROUPS.flatMap(([g,cs])=>cs.map(c=>[c,g]))), grpOf=c=>FIELD_MOVES[c]||G2.get(c.slice(0,2))||FIELD_OTHER, PROGALL=[...PROGBYFIELD.values()].flat();
 const FIELDOPTS=[...PROGBYFIELD].map(([c,a])=>({c,label:`${CIPN.get(c)||c} (${a.length} schools)`,grp:grpOf(c)}));
@@ -634,7 +641,9 @@ function renderRankHeader(){
   const R=S.rank,L=rkLayout(),svg=d3.select("#rkHead").attr("width",L.W*L.k).attr("height",RK_HH*L.k).attr("viewBox",`0 0 ${L.W} ${RK_HH}`); /* L.k < 1 on narrow windows: the whole figure is scaled down so it always fits and the school names stay visible */
   let g=svg.select("g.main"); if(g.empty())g=svg.append("g").attr("class","main");
   const lab=(cls,x,y,t,anchor,big)=>{let e=g.select("text."+cls); if(e.empty())e=g.append("text").attr("class",cls).style("fill",big?"var(--fg)":"var(--muted)").style("font-size",big?"14px":"11px").style("font-weight",big?700:600); e.attr("x",x).attr("y",y).attr("text-anchor",anchor||"start").text(t)};
-  lab("ttl",4,16,TEXT.figure.headTitle,"start",true); lab("ttl2",4,31,TEXT.figure.headSub); lab("hrank",L.nameX-22,RK_HH-6,TEXT.figure.headRank,"end"); lab("hconf",4,RK_HH-6,TEXT.figure.headConf,"start"); lab("hname",L.nameX,RK_HH-6,TEXT.figure.headSchool); 
+  { const R=S.rank,T=TEXT.figure,mx=Math.floor((L.nameX+L.nameW-8)/8),cut=t=>t.length>mx?t.slice(0,mx-1)+"\u2026":t;
+    const lb=R.field?T.headFieldLab:R.group?T.headGroupLab:T.headFieldLab, v=R.field?(CIPN.get(R.field)||R.field):R.group?R.group:T.headFieldAll;
+    lab("ttl2",4,14,lb); lab("ttl",4,31,cut(v),"start",true); g.select("text.ttl").select("title").remove(); g.select("text.ttl").append("title").text(v); } lab("hrank",L.nameX-22,RK_HH-6,TEXT.figure.headRank,"end"); lab("hconf",4,RK_HH-6,TEXT.figure.headConf,"start"); lab("hname",L.nameX,RK_HH-6,TEXT.figure.headSchool); 
   // right side: one header per variable (name, direction, histogram of all schools with a range brush)
   g.selectAll("g.hc").data(R.fig,c=>c.k).join(e=>{const h=e.append("g").attr("class","hc"); h.append("text").attr("class","nm1").style("font-size","12px").style("font-weight",700); h.append("text").attr("class","nm2").style("font-size","12px").style("font-weight",700);
       h.append("g").attr("class","dirb").append("text").style("font-size","10.5px").style("fill","var(--muted)");
@@ -689,7 +698,7 @@ function rkConf(it){ const R=S.rank, imp=it.est?it.est.size:0, n=R.fig.filter(c=
    "In your ranking" = the table's variables: mark 0-100% (100% = best school, small grey bar) and the real value (imputed: dashed box with ~);
    "Not in your ranking" = the other variables as real values only (lighter; no mark, nothing imputed); a note says how ~ values were filled in. */
 const rkTip=it=>{const d=it.d,R=S.rank,T=TEXT.figure,col=R.pins.includes(d.UNITID)?rkPinCol(d.UNITID):"#525252";
-  const head=`<div class="tch"><span class="tcb" style="background:${col}">#${it.rank}</span><div class="tcn"><b>${esc(d.INSTNM)}</b><span>${esc(d.CITY)}, ${esc(d.STABBR)}</span></div><div class="tcs"><span>${T.tipScore}</span><b>${(it.score*100).toFixed(1)}</b><span>${T.tipOf100}</span></div></div><div class="tcr" style="background:${col}"></div>`;
+  const head=`<div class="tch"><span class="tcb" style="background:${col}">#${it.rank}</span><div class="tcn"><b>${esc(d.INSTNM)}</b><span>${esc(d.CITY)}, ${esc(d.STABBR)}</span>${rkTipField(d)}</div><div class="tcs"><span>${T.tipScore}</span><b>${(it.score*100).toFixed(1)}</b><span>${T.tipOf100}</span></div></div><div class="tcr" style="background:${col}"></div>`;
   /* Weight = the variable's share of your importance sliders (all weights add up to 100%). (A Points column was tried and removed on 2026-12-07.) */
   const rows=R.fig.map((c,j)=>{ const x=it.v[c.k],nm=esc(RKA.get(c.k).short),w=`${Math.round(c.w*100)}%`,p=((it.parts[j]||0)*100).toFixed(1);
     if(x==null)return `<span>${nm}</span><span class="tcn2">${w}</span><span class="tcv">${T.tipNoData}</span>`;
@@ -697,6 +706,11 @@ const rkTip=it=>{const d=it.d,R=S.rank,T=TEXT.figure,col=R.pins.includes(d.UNITI
     return `<span>${nm}</span><span class="tcn2">${w}</span><span class="tcv${e?" est":""}">${e?"~":""}${rkFmt(c.k,x)}</span>`; }).join("");
   const sec1=`<div class="tcsec"><div class="tcl">${T.tipInRank}</div><div class="tcc">${T.tipConf(rkConf(it).pct,rkConf(it).n,rkConf(it).imp)}</div><div class="tg g4"><span class="th">${T.tipColVar}</span><span class="th r">${T.tipColW}</span><span class="th r">${T.tipColVal}</span>${rows}</div>${rkTipEstNote(it)}</div>`;
   return `<div class="tc">${head}${sec1}${rkTipOther(d)}</div>`; };
+/* hover box header: which of the school's programs match the chosen field (or field group) */
+const rkTipField=d=>{ const R=S.rank; if(!R.field&&!R.group)return ""; const T=TEXT.figure,cs=PROGBYSCHOOL.get(d.UNITID)||[];
+  if(R.field)return `<span class="tcfield">${esc(T.tipField(CIPN.get(R.field)||R.field))}</span>`;
+  const names=cs.filter(c=>grpOf(c)===R.group).map(c=>CIPN.get(c)||c).sort(); if(!names.length)return "";
+  return `<span class="tcfield">${esc(T.tipGroup(R.group,names.join("; ")))}</span>`; };
 /* Under the ranked lines: how the "~" values were filled in (same state and type; all schools of the type if the state has too few) */
 const rkTipEstNote=it=>{ if(!it.est||!it.est.size)return ""; const d=it.d,h=new Set(it.est.values()),how=h.size>1?"mixed":[...h][0];
   return `<div class="tcf">${TEXT.figure.tipEstNote(d.Control,RK_STN[d.STABBR]||d.STABBR,how)}</div>`; };
