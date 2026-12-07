@@ -174,6 +174,18 @@ svg text{fill:var(--fg)}
 .hf .x{border:0;background:none;padding:0;color:var(--muted);font-size:12px}
 .hf .hs{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:4px 6px;align-items:center;font-size:11px;color:var(--muted);margin-top:4px}
 .hf .hs input{width:100%;margin:0}
+/* one slider with two handles: two range inputs on top of each other (they keep keyboard use); the mouse is handled by the
+   slider box: it moves the handle nearest to the pointer, or, when the handles sit on top of each other, the one in the drag direction */
+.hf .dr{position:relative;height:22px;margin-top:4px;cursor:pointer;touch-action:none}
+.hf .dr .trk,.hf .dr .fil{position:absolute;top:9px;height:4px;border-radius:2px;pointer-events:none}
+.hf .dr .trk{left:7px;right:7px;background:#d9d9d9}
+.hf .dr .fil{background:var(--accent)}
+.hf .dr input{position:absolute;left:0;top:0;width:100%;height:22px;margin:0;padding:0;background:none;-webkit-appearance:none;appearance:none;pointer-events:none;outline:none}
+.hf .dr input::-webkit-slider-runnable-track{background:none;border:0;height:22px}
+.hf .dr input::-moz-range-track{background:none;border:0}
+.hf .dr input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;pointer-events:none;width:14px;height:14px;margin-top:4px;border-radius:50%;background:var(--accent);border:2px solid #fff;box-shadow:0 0 0 1px var(--accent);cursor:pointer}
+.hf .dr input::-moz-range-thumb{pointer-events:none;width:10px;height:10px;border-radius:50%;background:var(--accent);border:2px solid #fff;box-shadow:0 0 0 1px var(--accent);cursor:pointer}
+.hf .dr input:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px var(--accent)}
 
 </style>
 </head>
@@ -984,13 +996,23 @@ function rkFiltersUI(){ const R=S.rank,host=$("rkFilters"),keys=Object.keys(R.ra
   if(sig!==rkFSig){ rkFSig=sig; host.innerHTML="";
     keys.forEach(k=>{ const a=RKA.get(k),s=rkStat(k),nm=esc(a.short),step=(s.hi-s.lo)/200||1,row=document.createElement("div"); row.className="hf"; row.dataset.k=k;
       row.innerHTML=`<div class="hh"><b title="${esc(a.long)}">${nm}</b><output></output><button type="button" class="x" aria-label="${esc(TEXT.filters.removeFilter(a.short))}">✕</button></div>`+
-        `<div class="hs"><span>${TEXT.filters.filterFrom}</span><input type="range" class="lo" min="${s.lo}" max="${s.hi}" step="${step}" aria-label="${nm}, lowest value"><span>${TEXT.filters.filterTo}</span><input type="range" class="hi" min="${s.lo}" max="${s.hi}" step="${step}" aria-label="${nm}, highest value"></div>`;
+        `<div class="dr"><div class="trk"></div><div class="fil"></div><input type="range" class="lo" min="${s.lo}" max="${s.hi}" step="${step}" aria-label="${nm}, lowest value"><input type="range" class="hi" min="${s.lo}" max="${s.hi}" step="${step}" aria-label="${nm}, highest value"></div>`;
       host.appendChild(row);
       const lo=row.querySelector(".lo"),hi=row.querySelector(".hi"),go=src=>{ let a1=+lo.value,b1=+hi.value; if(a1<=s.lo+step/2)a1=s.lo; if(b1>=s.hi-step/2)b1=s.hi; if(a1>b1){ if(src===lo)a1=b1; else b1=a1; } R.ranges[k]=[a1,b1]; rkUpdate(true,{track:false}); };
       lo.addEventListener("input",()=>go(lo)); hi.addEventListener("input",()=>go(hi));
+      const dr=row.querySelector(".dr"); let act=null,x0=0;
+      const valAt=ev=>{ const bx=dr.getBoundingClientRect(),p=Math.max(0,Math.min(1,(ev.clientX-bx.left-7)/(bx.width-14))); return s.lo+p*(s.hi-s.lo); };
+      dr.addEventListener("pointerdown",ev=>{ if(ev.button)return; ev.preventDefault(); const v=valAt(ev),dl=Math.abs(v-+lo.value),dh=Math.abs(v-+hi.value);
+        const tie=Math.abs(dl-dh)<(s.hi-s.lo)*.01, near=Math.min(dl,dh)<(s.hi-s.lo)*.02;
+        act=!tie?(dl<dh?lo:hi):near?null:(v<+lo.value?lo:hi);   /* overlapping handles: pressed on them = wait for the drag direction; pressed beside them = the handle on that side */ x0=ev.clientX; dr.setPointerCapture(ev.pointerId); (act||hi).focus({preventScroll:true}); if(act){ act.value=v; go(act); } });
+      dr.addEventListener("pointermove",ev=>{ if(!dr.hasPointerCapture(ev.pointerId))return; if(!act){ if(Math.abs(ev.clientX-x0)<2)return; act=ev.clientX<x0?lo:hi; act.focus({preventScroll:true}); } act.value=valAt(ev); go(act); });
+      const end=ev=>{ act=null; try{ dr.releasePointerCapture(ev.pointerId); }catch(e){} }; dr.addEventListener("pointerup",end); dr.addEventListener("pointercancel",end);
       row.querySelector("button").addEventListener("click",()=>{ delete R.ranges[k]; rkUpdate(true,{track:false}); });
     }); rkFillFilterAdd(); }
-  keys.forEach(k=>{ const row=host.querySelector(`[data-k="${k}"]`); if(!row)return; const r=R.ranges[k],lo=row.querySelector(".lo"),hi=row.querySelector(".hi"); lo.value=r[0]; hi.value=r[1]; row.querySelector("output").textContent=rkFmt(k,r[0])+" – "+rkFmt(k,r[1]); }); }
+  keys.forEach(k=>{ const row=host.querySelector(`[data-k="${k}"]`); if(!row)return; const r=R.ranges[k],lo=row.querySelector(".lo"),hi=row.querySelector(".hi"); lo.value=r[0]; hi.value=r[1]; row.querySelector("output").textContent=rkFmt(k,r[0])+" – "+rkFmt(k,r[1]);
+    /* blue part between the handles (handle centres run from 7 px to width - 7 px) */
+    const s=rkStat(k),sp=(s.hi-s.lo)||1,p0=Math.max(0,Math.min(1,(r[0]-s.lo)/sp)),p1=Math.max(0,Math.min(1,(r[1]-s.lo)/sp)),f=row.querySelector(".fil");
+    if(f){ f.style.left=`calc(7px + (100% - 14px) * ${p0})`; f.style.width=`calc((100% - 14px) * ${p1-p0})`; } }); }
 function rkFillFilterAdd(){ const s=$("rkFAdd"); s.innerHTML=""; const o0=document.createElement("option"); o0.value=""; o0.textContent=TEXT.filters.addFilter; s.appendChild(o0);
   VARIABLES.filter(a=>!(a[0] in S.rank.ranges)).forEach(a=>{const o=document.createElement("option");o.value=a[0];o.textContent=a[1];s.appendChild(o)}); s.value=""; s.style.display=Object.keys(S.rank.ranges).length>=VARIABLES.length?"none":""; }
 function rkSyncControls(){ const R=S.rank;
