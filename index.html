@@ -97,7 +97,7 @@ button.info:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .tip .tcl{font-size:10.5px;opacity:.7;margin-bottom:4px}
 .tip .tg{display:grid;grid-template-columns:minmax(0,1fr) 78px auto;gap:3px 8px;align-items:center}
 .tip .tg .th{font-size:10px;opacity:.6}
-.tip .tg.g4{grid-template-columns:minmax(0,1fr) 44px 44px auto}
+.tip .tg.g4{grid-template-columns:minmax(0,1fr) 50px auto}
 .tip .tg .tcn2{text-align:right;justify-self:end;font:400 11px/1.3 var(--mono);opacity:.85}
 .tip .tg .tcn2.b{font-weight:700;opacity:1}
 .tip .tg .th.r,.tip .tg .tcv{text-align:right;justify-self:end}
@@ -408,7 +408,7 @@ const TEXT = {
       : `<b>${name}</b>: no data, and ${state} has too few ${type.toLowerCase()} schools. The median of all ${type.toLowerCase()} schools (${value}) is used.`,
     tipHead: "Per variable (100% = best school)",
     tipOtherHead: "Not in your ranking",
-    tipInRank: "In your ranking · points add up to the score",
+    tipInRank: "In your ranking",
     tipScore: "Your score", tipOf100: "of 100",
     tipColVar: "Variable", tipColW: "Weight", tipColPts: "Points", tipColVal: "Value",
     tipNoData: "no data",
@@ -435,7 +435,7 @@ const TEXT = {
       "Each dot is a school. Drag a box on the map to rank only the schools inside it.",
 
     figure:
-      "Your 15 best matches, best at the top. Pin a school to highlight its values on the variables you picked. Click it again to unpin."
+      "Your 15 best matches, best at the top. The score (0\u2013100) adds up how well a school does on each variable, weighted by your sliders. Pin a school to highlight its values on the variables you picked. Click it again to unpin."
   }
 };
 
@@ -680,13 +680,12 @@ const reduced=matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches
    "Not in your ranking" = the other variables as real values only (lighter; no mark, nothing imputed); a note says how ~ values were filled in. */
 const rkTip=it=>{const d=it.d,R=S.rank,T=TEXT.figure,col=R.pins.includes(d.UNITID)?rkPinCol(d.UNITID):"#525252";
   const head=`<div class="tch"><span class="tcb" style="background:${col}">#${it.rank}</span><div class="tcn"><b>${esc(d.INSTNM)}</b><span>${esc(d.CITY)}, ${esc(d.STABBR)}</span></div><div class="tcs"><span>${T.tipScore}</span><b>${(it.score*100).toFixed(1)}</b><span>${T.tipOf100}</span></div></div><div class="tcr" style="background:${col}"></div>`;
-  /* Weight = the variable's share of your importance sliders (all weights add up to 100%) = the most points it can give.
-     Points = what this school gets from it: weight x how good the school is on it (0-1); the points add up to the score. */
+  /* Weight = the variable's share of your importance sliders (all weights add up to 100%). (A Points column was tried and removed on 2026-12-07.) */
   const rows=R.fig.map((c,j)=>{ const x=it.v[c.k],nm=esc(RKA.get(c.k).short),w=`${Math.round(c.w*100)}%`,p=((it.parts[j]||0)*100).toFixed(1);
-    if(x==null)return `<span>${nm}</span><span class="tcn2">${w}</span><span class="tcn2">–</span><span class="tcv">${T.tipNoData}</span>`;
+    if(x==null)return `<span>${nm}</span><span class="tcn2">${w}</span><span class="tcv">${T.tipNoData}</span>`;
     const e=it.est.has(c.k);
-    return `<span>${nm}</span><span class="tcn2">${w}</span><span class="tcn2 b">${p}</span><span class="tcv${e?" est":""}">${e?"~":""}${rkFmt(c.k,x)}</span>`; }).join("");
-  const sec1=`<div class="tcsec"><div class="tcl">${T.tipInRank}</div><div class="tg g4"><span class="th">${T.tipColVar}</span><span class="th r">${T.tipColW}</span><span class="th r">${T.tipColPts}</span><span class="th r">${T.tipColVal}</span>${rows}</div>${rkTipEstNote(it)}</div>`;
+    return `<span>${nm}</span><span class="tcn2">${w}</span><span class="tcv${e?" est":""}">${e?"~":""}${rkFmt(c.k,x)}</span>`; }).join("");
+  const sec1=`<div class="tcsec"><div class="tcl">${T.tipInRank}</div><div class="tg g4"><span class="th">${T.tipColVar}</span><span class="th r">${T.tipColW}</span><span class="th r">${T.tipColVal}</span>${rows}</div>${rkTipEstNote(it)}</div>`;
   return `<div class="tc">${head}${sec1}${rkTipOther(d)}</div>`; };
 /* Under the ranked lines: how the "~" values were filled in (same state and type; all schools of the type if the state has too few) */
 const rkTipEstNote=it=>{ if(!it.est||!it.est.size)return ""; const d=it.d,h=new Set(it.est.values()),how=h.size>1?"mixed":[...h][0];
