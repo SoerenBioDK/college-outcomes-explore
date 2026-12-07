@@ -440,7 +440,7 @@ const TEXT = {
       "Each symbol is a school. Drag a box on the map to rank only the schools inside it.",
 
     figure:
-      "Your 15 best matches, best at the top. The score (0\u2013100) adds up how well a school does on each variable, weighted by your sliders. Values in a dashed box with ~ are estimated: the school has no data, so the median of schools of the same type in the same state is used. Conf. is the share of your weights based on real (not estimated) data. Pin a school to highlight its values on the variables you picked."
+      "Your 15 best matches, best at the top. The score (0\u2013100) adds up how well a school does on each variable, weighted by your sliders. Values in a dashed box are estimated: the school has no data, so the median of schools of the same type in the same state is used. Conf. is the share of your weights based on real data. Pin a school to highlight its values on the variables you picked."
   }
 };
 
@@ -629,7 +629,7 @@ function rkLayout(){
   return {k:Math.min(1,avail/(LW+n*cw+RK_LBL)),W:LW+n*cw+RK_LBL,nameX,nameW,LW,cw,gap,tw,x0:j=>LW+j*cw+gap};
 }
 function rkHistReal(k,b){ const s=rkStat(k),bins=Array(b).fill(0); for(const v of s.vals)bins[Math.min(b-1,Math.floor((v-s.lo)/((s.hi-s.lo)||1)*b))]++; return bins; }
-function rkLegend(){ $("lgRP").innerHTML=RK_TYPES.map(t=>`<span><b style="font-size:13px">${RK_GLYPH[t]}</b> ${t}</span>`).join("")+`<span><svg width="22" height="9" aria-hidden="true" style="vertical-align:-1px"><rect x=".7" y=".7" width="20.6" height="7.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="3 2"/></svg> ${TEXT.figure.legendEst}</span><span>${TEXT.figure.legendConf}</span>`; }
+function rkLegend(){ $("lgRP").innerHTML=RK_TYPES.map(t=>`<span><b style="font-size:13px">${RK_GLYPH[t]}</b> ${t}</span>`).join("")+`<span><svg width="22" height="9" aria-hidden="true" style="vertical-align:-1px"><rect x=".7" y=".7" width="20.6" height="7.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="3 2"/></svg> ${TEXT.figure.legendEst}</span>`; }
 function renderRankHeader(){
   const R=S.rank,L=rkLayout(),svg=d3.select("#rkHead").attr("width",L.W*L.k).attr("height",RK_HH*L.k).attr("viewBox",`0 0 ${L.W} ${RK_HH}`); /* L.k < 1 on narrow windows: the whole figure is scaled down so it always fits and the school names stay visible */
   let g=svg.select("g.main"); if(g.empty())g=svg.append("g").attr("class","main");
