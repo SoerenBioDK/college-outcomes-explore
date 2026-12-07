@@ -215,7 +215,7 @@ svg text{fill:var(--fg)}
   </div>
 
   <!-- right: the merged ranking figure -->
-  <section class="panel rkmain" aria-label="Ranking and real values">
+  <section class="panel rkmain" aria-label="Ranking">
     <h3 id="tRL" data-text="figure.title"></h3>
     <div class="rktool">
       <button type="button" id="rkPinClear" data-text="figure.clearPins"></button><span class="sub" id="rkPinNote" style="margin:0"></span>
@@ -377,14 +377,14 @@ const TEXT = {
 
   /* ---------- main figure ---------- */
   figure: {
-    title: "Your ranking, and what it means in real numbers",
+    title: "Ranking",
     clearPins: "Clear pins",
     pinNone: "Click a school to pin it",
     pinStart: " · your top 3 to start; click any school to pin or unpin it",
     pinSome: (n, hidden) => `${n} pinned${hidden ? ` (${hidden} filtered out)` : ""}`,
     // header above the ranking (left half)
-    headTitle: "Your ranking",
-    headSub: "by your weights",
+    headTitle: "",
+    headSub: "",
     headRank: "Rank",
     headConf: "Conf.",
     legendConf: "Conf. = share of your weights that rests on real (not imputed) values",
@@ -807,6 +807,7 @@ function rkMapRings(){ const R=S.rank; if(!R.pos||!R.mapW)return; const svg=d3.s
      school with a thin line back to its true location. So schools at the same spot (e.g. campuses at one address) can be seen
      and picked one by one: moving the mouse 1 px on the map moves 4 px in the magnifier.
    - hover and click pick the school nearest to the cursor in this spread-out picture. Hidden while a box is dragged. */
+const RK_LENS_SPREAD=false;   /* pushing overlapping schools apart in the magnifier: OFF (2026-12-07); true = on again */
 const RK_LENS_M=4, rkLensR=()=>S.rank.big?70:Math.max(32,Math.min(60,Math.round(S.rank.mapW*.13)));   /* radius: about 43 px on the small map, 70 px on the big one */
 function rkLensLayout(){ const R=S.rank,K=R.zoom.k*RK_LENS_M,key=K.toFixed(4)+"|"+R.qtStamp;
   if(R.lensLay&&R.lensLay.key===key)return R.lensLay;
@@ -814,8 +815,8 @@ function rkLensLayout(){ const R=S.rank,K=R.zoom.k*RK_LENS_M,key=K.toFixed(4)+"|
   const mkq=()=>d3.quadtree().x(n=>n.x).y(n=>n.y).addAll(nodes);
   const lay={key,nodes,qt:mkq(),byId:new Map(nodes.map(n=>[n.o.id,n])),done:false}; R.lensLay=lay;
   /* only schools that overlap a neighbour (at magnifier scale) are moved */
-  const act=[]; for(const n of nodes){ let hit=false; lay.qt.visit((nd,x0,y0,x1,y1)=>{ if(hit)return true; if(!nd.length){ let q=nd; do{ if(q.data!==n&&Math.abs(q.data.x-n.x)<near2&&Math.abs(q.data.y-n.y)<near2)hit=true; }while(!hit&&(q=q.next)); } return x0>n.x+near2||x1<n.x-near2||y0>n.y+near2||y1<n.y-near2; }); if(hit)act.push(n); }
-  if(!act.length){ lay.done=true; return lay; }
+  const act=[]; if(RK_LENS_SPREAD)for(const n of nodes){ let hit=false; lay.qt.visit((nd,x0,y0,x1,y1)=>{ if(hit)return true; if(!nd.length){ let q=nd; do{ if(q.data!==n&&Math.abs(q.data.x-n.x)<near2&&Math.abs(q.data.y-n.y)<near2)hit=true; }while(!hit&&(q=q.next)); } return x0>n.x+near2||x1<n.x-near2||y0>n.y+near2||y1<n.y-near2; }); if(hit)act.push(n); }
+  if(!RK_LENS_SPREAD||!act.length){ lay.done=true; return lay; }
   /* the layout is computed in the background, in slices of about 12 ms, so the page never freezes; until it is done the
      magnifier shows the true positions. A newer layout (after a filter, slider or zoom change) cancels an older one. */
   const sim=d3.forceSimulation(act).randomSource(d3.randomLcg(7)).force("c",d3.forceCollide(n=>rad(n.o)+.7/K).strength(1).iterations(2))
