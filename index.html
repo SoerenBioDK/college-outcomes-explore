@@ -440,7 +440,7 @@ const TEXT = {
       "Each symbol is a school. Drag a box on the map to rank only the schools inside it.",
 
     figure:
-      "Your 15 best matches, best at the top. The score (0\u2013100) adds up how well a school does on each variable, weighted by your sliders. Conf. is the share of your weights based on real (not filled-in) data. Pin a school to highlight its values on the variables you picked. Click it again to unpin."
+      "Your 15 best matches, best at the top. The score (0\u2013100) adds up how well a school does on each variable, weighted by your sliders. Conf. is the share of your weights based on real (not filled-in) data. Pin a school to highlight its values on the variables you picked."
   }
 };
 
@@ -706,6 +706,7 @@ const rkTipOther=d=>{ const shown=new Set(S.rank.fig.map(c=>c.k)), rest=RK_ATTRS
   return `<div class="tcsec o"><div class="tcl">${TEXT.figure.tipOtherHead}</div><div class="tg o">`+rest.map(a=>{ const x=d[a[0]],nm=esc(RKA.get(a[0]).short); return `<span>${nm}</span><span></span><span class="tcv">${x==null?TEXT.figure.tipNoData:rkFmt(a[0],x)}</span>` }).join("")+`</div></div>`; };
 /* Each pinned school gets one colour (slot 0-7 = --pin0 ... --pin7 in css/style.css); a colour stays with its school until it is unpinned. Maximum 8 pins. */
 const RK_MAXPINS=8;
+const RK_SHOW_MEDIAN=false;   /* dashed median line in each column: off (2026-12-07) */
 const rkPinCol=id=>{const s=S.rank.slot.get(id); return s==null?"var(--dot)":`var(--pin${s})`};
 /* colour a hovered (not yet pinned) school would get if you pinned it: the lowest free slot, or the slot of the oldest pin when all 8 are used */
 function rkNextCol(){ const R=S.rank,used=new Set(R.slot.values()); let s=0; while(used.has(s))s++; if(s>=RK_MAXPINS)s=R.slot.get(R.pins[0]); return `var(--pin${s})`; }
@@ -726,7 +727,7 @@ function renderRankBody(){
   const links=[]; lists.forEach((l,j)=>{ const pm=j?P[j-1]:P0,x1=L.LW+j*L.cw,x2=L.x0(j); for(const it of l){ const id=it.d.UNITID,a=pm.get(id); if(a==null)continue; links.push({key:id+"|"+j,id,it,d:`M${x1},${a*RH+(j?18:RH/2)}C${(x1+x2)/2},${a*RH+(j?18:RH/2)} ${(x1+x2)/2},${P[j].get(id)*RH+18} ${x2},${P[j].get(id)*RH+18}`}); } });
   const lg=svg.select("g.links").selectAll("path.ln").data(links,o=>o.key).join(e=>e.append("path").attr("class","ln").attr("fill","none").attr("d",o=>o.d).style("pointer-events","none"));
   T(lg).attr("d",o=>o.d);
-  // columns: label (real value) on top, bar underneath, dashed median of all ranked schools
+  // columns: label (real value) on top, bar underneath. The dashed median line was removed on 2026-12-07 (set RK_SHOW_MEDIAN=true to bring it back)
   const cells=[]; lists.forEach((l,j)=>l.forEach((it,i)=>cells.push({key:it.d.UNITID+"|"+j,id:it.d.UNITID,it,j,y:i*RH})));
   const cg=svg.select("g.cells").selectAll("g.cell").data(cells,o=>o.key).join(e=>{ const g=e.append("g").attr("class","cell").attr("transform",o=>`translate(${L.x0(o.j)},${o.y})`);
       g.append("rect").attr("class","band").attr("x",-4).attr("y",1).attr("height",RH-2).attr("rx",3); g.append("text").attr("class","val").attr("y",11).style("font-size","10.5px").style("font-family","var(--mono)");
@@ -737,13 +738,13 @@ function renderRankBody(){
   cg.select("rect.bar").attr("fill","var(--gry2)").attr("width",o=>{const c=R.fig[o.j],s=rkStat(c.k); return o.it.v[c.k]==null?0:Math.max(1.5,rkFrac(c.k,o.it.v[c.k])*L.tw)});
   cg.on("mousemove",(e,o)=>{ rkHover(o.id); const c=R.fig[o.j],it=o.it,d=it.d; let h=rkTip(it),nm=esc(RKA.get(c.k).short),x=it.v[c.k],ex=it.est.has(c.k)?TEXT.figure.tipCellEst(nm,rkFmt(c.k,x),d.Control,RK_STN[d.STABBR]||d.STABBR,it.est.get(c.k)):x==null?TEXT.figure.tipCellNone(nm):TEXT.figure.tipCell(nm,rkFmt(c.k,x),c.dir>0?TEXT.figure.best.high:TEXT.figure.best.low); h=h.replace('<br><span class="tiph">',`<br>${ex}<br><span class="tiph">`); showTip(e,h)}).on("mouseleave",()=>{hideTip();rkHover(null)}).on("click",(e,o)=>rkPin(o.id));
   const mg=svg.select("g.med"); mg.selectAll("*").remove();
-  R.fig.forEach((c,j)=>{ const s=rkStat(c.k),med=d3.median(R.items,it=>it.d[c.k]); if(med==null)return; const x=L.x0(j)+rkFrac(c.k,med)*L.tw;
+  if(RK_SHOW_MEDIAN)R.fig.forEach((c,j)=>{ const s=rkStat(c.k),med=d3.median(R.items,it=>it.d[c.k]); if(med==null)return; const x=L.x0(j)+rkFrac(c.k,med)*L.tw;
     mg.append("line").attr("x1",x).attr("x2",x).attr("y1",0).attr("y2",H-4).attr("stroke","var(--muted)").attr("stroke-dasharray","3 3").attr("stroke-opacity",.6).style("pointer-events","none").append("title").text(TEXT.figure.medianTip(R.items.length,rkFmt(c.k,med))); });
   // left block: the LineUp-style ranking
-  const rg=svg.select("g.left").selectAll("g.row").data(left,it=>it.d.UNITID).join(e=>{const g=e.append("g").attr("class","row").attr("transform",it=>`translate(0,${P0.get(it.d.UNITID)*RH})`); g.append("rect").attr("class","hit").attr("height",RH-2); g.append("text").attr("class","conf").style("font-size","10.5px").style("font-family","var(--mono)").style("pointer-events","none"); g.append("text").attr("class","chg").style("font-size","10.5px").style("font-weight",700).style("font-family","var(--mono)").style("pointer-events","none"); g.append("text").attr("class","rk").attr("text-anchor","end").style("font-size","12px").style("font-family","var(--mono)").style("pointer-events","none"); g.append("path").attr("class","tdot").style("pointer-events","none"); g.append("text").attr("class","nmx").style("font-size","12.5px").style("pointer-events","none");   return g});
+  const rg=svg.select("g.left").selectAll("g.row").data(left,it=>it.d.UNITID).join(e=>{const g=e.append("g").attr("class","row").attr("transform",it=>`translate(0,${P0.get(it.d.UNITID)*RH})`); g.append("rect").attr("class","hit").attr("height",RH-2); g.append("text").attr("class","conf").style("font-size","11px").style("font-family","var(--mono)").style("pointer-events","none"); g.append("text").attr("class","chg").style("font-size","10.5px").style("font-weight",700).style("font-family","var(--mono)").style("pointer-events","none"); g.append("text").attr("class","rk").attr("text-anchor","end").style("font-size","12px").style("font-family","var(--mono)").style("pointer-events","none"); g.append("path").attr("class","tdot").style("pointer-events","none"); g.append("text").attr("class","nmx").style("font-size","12.5px").style("pointer-events","none");   return g});
   T(rg).attr("transform",it=>`translate(0,${P0.get(it.d.UNITID)*RH})`);
   rg.select("rect.hit").attr("x",2).attr("y",1).attr("width",L.LW-4).attr("rx",3);
-  rg.select("text.conf").attr("x",4).attr("y",18).text(it=>rkConf(it).pct+"%").style("fill",it=>rkConf(it).pct<100?"var(--fg)":"#969696").style("font-weight",it=>rkConf(it).pct<100?700:400);
+  rg.select("text.conf").attr("x",4).attr("y",18).text(it=>rkConf(it).pct+"%").style("fill","var(--fg)").style("font-weight",400); /* plain text, same for every value (2026-12-07) */
   rg.select("text.rk").attr("x",L.nameX-22).attr("y",18).style("fill","var(--muted)").text(it=>it.rank);
   rg.select("path.tdot").attr("transform",`translate(${L.nameX-10},14)`).attr("d",it=>rkSymPath(it.d.Control)).attr("fill","var(--fg)").attr("fill-opacity",.7);
   const age=performance.now()-(R.chgT||0), live=!!R.chg&&(reduced||age<3600), dOf=it=>live&&R.chg.get(it.d.UNITID)||0, fade=reduced?1:age<1200?1:Math.max(0,1-(age-1200)/2200);
@@ -799,25 +800,59 @@ function rkMapRings(){ const R=S.rank; if(!R.pos||!R.mapW)return; const svg=d3.s
   const d=p&&!inHi?R.byId.get(id):null, h=svg.select("path.hovdot");
   if(!d){ h.style("display","none"); } else { const q=rkSp(p); h.style("display",null).attr("transform",`translate(${q[0]},${q[1]})`).attr("d",rkMapSym.size(110).type(RK_SHAPE[d.Control]||d3.symbolCircle)()).attr("fill",RK_DOT_COL).attr("stroke","#fff").attr("stroke-width",1.6); }
   rkLensDraw(R.lensC); }
-/* MAGNIFIER (loupe): a circle of radius RK_LENS_R pixels that follows the mouse and shows the map RK_LENS_M times larger,
-   so schools in dense areas (e.g. New York, Boston) can be told apart and picked. Hidden while a box is dragged. Button turns it on/off.
-   The tooltip is pushed outside the magnifier. */
-const RK_LENS_M=4, rkLensR=()=>S.rank.big?70:Math.max(32,Math.min(60,Math.round(S.rank.mapW*.13)));   /* radius follows the map size: about 35 px on the small map, 70 px on the big one */
-function rkLensDraw(c){ const R=S.rank,svg=d3.select("#rkMap svg"); if(svg.empty())return; const g=svg.select("g.lens");
-  if(!c||!R.lensOn||R.drag||!R.qt){ g.style("display","none"); return; }
-  const z=R.zoom,m=RK_LENS_M,r=rkLensR(),K=z.k*m,tx=c[0]*(1-m)+z.x*m,ty=c[1]*(1-m)+z.y*m,P=o=>[o.x*K+tx,o.y*K+ty];
-  g.style("display",null); g.selectAll("circle.lc").attr("cx",c[0]).attr("cy",c[1]).attr("r",r);
-  g.select("g.lw").attr("transform",`translate(${tx},${ty}) scale(${K})`).selectAll("path").attr("stroke-width",.8/K);
-  const b=rkBp(c),rb=(r+8)/K,near=[];
-  R.qt.visit((nd,x0,y0,x1,y1)=>{ if(!nd.length){ let q=nd; do{ const o=q.data; if(Math.abs(o.x-b[0])<=rb&&Math.abs(o.y-b[1])<=rb)near.push(o); }while((q=q.next)); } return x0>b[0]+rb||x1<b[0]-rb||y0>b[1]+rb||y1<b[1]-rb; });
-  near.sort((a,b2)=>(a.ins-b2.ins)||((a.id===R.hov)-(b2.id===R.hov)));
-  g.select("g.ld").selectAll("path").data(near,o=>o.id).join("path").attr("transform",o=>{const q=P(o);return `translate(${q[0]},${q[1]})`})
-    .attr("d",o=>rkMapSym.size(o.id===R.hov?170:(o.ins?70:30)).type(RK_SHAPE[o.d.Control]||d3.symbolCircle)()).attr("fill",o=>o.ins?RK_DOT_COL:RK_DOT_OUT).attr("stroke","#fff").attr("stroke-width",o=>o.id===R.hov?1.8:.9);
-  const hi=rkHi().filter(it=>{const p=R.pos.get(it.d.UNITID); return p&&Math.abs(p[0]-b[0])<=rb&&Math.abs(p[1]-b[1])<=rb});
-  const hg=g.select("g.lh").selectAll("g.h").data(hi,it=>it.d.UNITID).join(e=>{const q=e.append("g").attr("class","h"); q.append("circle"); q.append("text"); return q});
-  hg.attr("transform",it=>{const p=R.pos.get(it.d.UNITID),q=P({x:p[0],y:p[1]});return `translate(${q[0]},${q[1]})`});
-  hg.select("circle").attr("r",it=>it.d.UNITID===R.hov?11:9).style("fill",it=>R.pins.includes(it.d.UNITID)?rkPinCol(it.d.UNITID):"var(--dot)").attr("stroke","#fff").attr("stroke-width",1.5);
-  hg.select("text").attr("text-anchor","middle").attr("dy","0.35em").attr("font-size",9).attr("font-weight",700).style("fill","var(--bg)").style("font-family","var(--mono)").text(it=>it.rank); }
+/* MAGNIFIER (loupe), version 2 (2026-12-07):
+   - shown NEXT TO the cursor (up and to the right; flipped near the window edge), so the map under the mouse stays visible;
+     a thin grey ring on the map marks the area that is magnified, a small + in the magnifier marks the cursor;
+   - magnifies RK_LENS_M times, and pushes overlapping schools apart (a small collision layout, d3.forceCollide), each moved
+     school with a thin line back to its true location. So schools at the same spot (e.g. campuses at one address) can be seen
+     and picked one by one: moving the mouse 1 px on the map moves 4 px in the magnifier.
+   - hover and click pick the school nearest to the cursor in this spread-out picture. Hidden while a box is dragged. */
+const RK_LENS_M=4, rkLensR=()=>S.rank.big?70:Math.max(32,Math.min(60,Math.round(S.rank.mapW*.13)));   /* radius: about 43 px on the small map, 70 px on the big one */
+function rkLensLayout(){ const R=S.rank,K=R.zoom.k*RK_LENS_M,key=K.toFixed(4)+"|"+R.qtStamp;
+  if(R.lensLay&&R.lensLay.key===key)return R.lensLay;
+  const rad=o=>(o.ins?5:3.4)/K, nodes=(R.qtPts||[]).map(o=>({o,x:o.x,y:o.y,x0:o.x,y0:o.y})), near2=2*5.6/K;
+  const mkq=()=>d3.quadtree().x(n=>n.x).y(n=>n.y).addAll(nodes);
+  const lay={key,nodes,qt:mkq(),byId:new Map(nodes.map(n=>[n.o.id,n])),done:false}; R.lensLay=lay;
+  /* only schools that overlap a neighbour (at magnifier scale) are moved */
+  const act=[]; for(const n of nodes){ let hit=false; lay.qt.visit((nd,x0,y0,x1,y1)=>{ if(hit)return true; if(!nd.length){ let q=nd; do{ if(q.data!==n&&Math.abs(q.data.x-n.x)<near2&&Math.abs(q.data.y-n.y)<near2)hit=true; }while(!hit&&(q=q.next)); } return x0>n.x+near2||x1<n.x-near2||y0>n.y+near2||y1<n.y-near2; }); if(hit)act.push(n); }
+  if(!act.length){ lay.done=true; return lay; }
+  /* the layout is computed in the background, in slices of about 12 ms, so the page never freezes; until it is done the
+     magnifier shows the true positions. A newer layout (after a filter, slider or zoom change) cancels an older one. */
+  const sim=d3.forceSimulation(act).randomSource(d3.randomLcg(7)).force("c",d3.forceCollide(n=>rad(n.o)+.7/K).strength(1).iterations(2))
+      .force("x",d3.forceX(n=>n.x0).strength(.12)).force("y",d3.forceY(n=>n.y0).strength(.12)).stop();
+  let t=0; const TICKS=120, step=()=>{ if(R.lensLay!==lay)return; const t1=performance.now(); while(t<TICKS&&performance.now()-t1<12){ sim.tick(); t++; }
+    if(t<TICKS)setTimeout(step,0); else { lay.qt=mkq(); lay.done=true; if(R.lensC)rkLensDraw(R.lensC); } };
+  setTimeout(step,0); return lay; }
+function rkLensDraw(c){ const R=S.rank,ov=d3.select("#rkLensSvg"),svgN=document.querySelector("#rkMap svg"),mk=d3.select("#rkMap circle.lensmark");
+  if(!c||!R.lensOn||R.drag||!R.qt||!svgN||ov.empty()){ ov.style("display","none"); mk.style("display","none"); return; }
+  const z=R.zoom,m=RK_LENS_M,r=rkLensR(),K=z.k*m,rect=svgN.getBoundingClientRect(),off=r+16;
+  let cx=rect.left+c[0]+off, cy=rect.top+c[1]-off; if(cx+r>innerWidth-4)cx=rect.left+c[0]-off; if(cy-r<4)cy=rect.top+c[1]+off;
+  const L=[cx-rect.left,cy-rect.top], ox=L[0]-r-2, oy=L[1]-r-2, tx=L[0]+(z.x-c[0])*m-ox, ty=L[1]+(z.y-c[1])*m-oy, P=(x,y)=>[x*K+tx,y*K+ty];
+  ov.style("display",null).style("left",(cx-r-2)+"px").style("top",(cy-r-2)+"px").attr("width",2*r+4).attr("height",2*r+4);
+  ov.selectAll("circle.lc").attr("cx",r+2).attr("cy",r+2).attr("r",r);
+  ov.select("path.lx").attr("d",`M${r-2},${r+2}h8M${r+2},${r-2}v8`);
+  ov.select("g.lw").attr("transform",`translate(${tx},${ty}) scale(${K})`).selectAll("path").attr("stroke-width",.8/K);
+  mk.style("display",null).attr("cx",c[0]).attr("cy",c[1]).attr("r",r/m);
+  const lay=rkLensLayout(),b=rkBp(c),rb=(r+10)/K,near=[];
+  lay.qt.visit((nd,x0,y0,x1,y1)=>{ if(!nd.length){ let q=nd; do{ const n=q.data; if(Math.abs(n.x-b[0])<=rb&&Math.abs(n.y-b[1])<=rb)near.push(n); }while((q=q.next)); } return x0>b[0]+rb||x1<b[0]-rb||y0>b[1]+rb||y1<b[1]-rb; });
+  near.sort((a,b2)=>(a.o.ins-b2.o.ins)||((a.o.id===R.hov)-(b2.o.id===R.hov)));
+  ov.select("g.ll").selectAll("line").data(near.filter(n=>Math.hypot(n.x-n.x0,n.y-n.y0)*K>2.5),n=>n.o.id).join("line")
+    .attr("x1",n=>P(n.x0,n.y0)[0]).attr("y1",n=>P(n.x0,n.y0)[1]).attr("x2",n=>P(n.x,n.y)[0]).attr("y2",n=>P(n.x,n.y)[1]).attr("stroke","#969696").attr("stroke-width",.7);
+  ov.select("g.ld").selectAll("path").data(near,n=>n.o.id).join("path").attr("transform",n=>{const q=P(n.x,n.y);return `translate(${q[0]},${q[1]})`})
+    .attr("d",n=>rkMapSym.size(n.o.id===R.hov?170:(n.o.ins?70:30)).type(RK_SHAPE[n.o.d.Control]||d3.symbolCircle)()).attr("fill",n=>n.o.ins?RK_DOT_COL:RK_DOT_OUT).attr("stroke","#fff").attr("stroke-width",n=>n.o.id===R.hov?1.8:.9);
+  const hi=rkHi().map(it=>[it,lay.byId.get(it.d.UNITID)]).filter(([it,n])=>n&&Math.abs(n.x-b[0])<=rb&&Math.abs(n.y-b[1])<=rb);
+  const hg=ov.select("g.lh").selectAll("g.h").data(hi,h=>h[0].d.UNITID).join(e=>{const q=e.append("g").attr("class","h"); q.append("circle"); q.append("text"); return q});
+  hg.attr("transform",([it,n])=>{const q=P(n.x,n.y);return `translate(${q[0]},${q[1]})`});
+  hg.select("circle").attr("r",([it])=>it.d.UNITID===R.hov?11:9).style("fill",([it])=>R.pins.includes(it.d.UNITID)?rkPinCol(it.d.UNITID):"var(--dot)").attr("stroke","#fff").attr("stroke-width",1.5);
+  hg.select("text").attr("text-anchor","middle").attr("dy","0.35em").attr("font-size",9).attr("font-weight",700).style("fill","var(--bg)").style("font-family","var(--mono)").text(([it])=>it.rank); }
+/* the hover card must not cover the magnifier: if it does, try below the cursor, then right of the magnifier, then left of the cursor */
+function rkTipAvoidLens(e){ const ov=document.getElementById("rkLensSvg"),t=document.getElementById("tip"); if(!ov||ov.style.display==="none")return;
+  const L=ov.getBoundingClientRect(),w=t.offsetWidth,h=t.offsetHeight,W=innerWidth,H=innerHeight,cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const hit=(x,y)=>!(x+w<=L.left||x>=L.right||y+h<=L.top||y>=L.bottom), fits=(x,y)=>x>=4&&y>=4&&x+w<=W-4&&y+h<=H-4;
+  let x=parseFloat(t.style.left),y=parseFloat(t.style.top); if(!hit(x,y))return;
+  const c=[[e.clientX+14,e.clientY+14],[L.right+8,cl(e.clientY-h/2,4,H-h-4)],[e.clientX-w-14,cl(e.clientY-h/2,4,H-h-4)],[L.left-w-8,cl(e.clientY-h/2,4,H-h-4)],[e.clientX+14,cl(L.bottom+8,4,H-h-4)]];
+  for(const [cx,cy] of c){ if(fits(cx,cy)&&!hit(cx,cy)){ x=cx; y=cy; break; } }
+  t.style.left=x+"px"; t.style.top=y+"px"; }
 function rkLensSet(on){ const R=S.rank; R.lensOn=on; const b=$("rkMapLens"); b.setAttribute("aria-pressed",on?"true":"false"); b.title=on?TEXT.map.lensOn:TEXT.map.lensOff; b.setAttribute("aria-label",b.title); rkLensDraw(on?R.lensC:null); }
 /* zoom helpers: dots and the box are stored in "base" pixels (the unzoomed map); the screen position is base*k + offset */
 const rkSp=p=>{const z=S.rank.zoom; return [p[0]*z.k+z.x,p[1]*z.k+z.y]};
@@ -831,7 +866,7 @@ function rkMapPlace(){ const R=S.rank,z=R.zoom,svg=d3.select("#rkMap svg"); if(s
   $("rkMapNote").textContent=R.geoBox?TEXT.map.boxNote(R.items.length,R.popN||R.items.length):(z.k>1.001?TEXT.map.hintZoom:TEXT.map.hint); }
 function rkMapBigSet(on){ const R=S.rank; if(R.big===on)return; R.big=on; $("rkMapBox").classList.toggle("mapbig",on); $("rkMapBig").innerHTML=on?"&times;":"&#x2922;"; $("rkMapBig").title=$("rkMapBig").ariaLabel=on?TEXT.map.collapse:TEXT.map.expand; rkMapUpdate(); }
 function rkMapClearBrush(){ const R=S.rank; if(R.mapG&&R.brush)R.mapG.call(R.brush.move,null); }
-function rkMapNear(ev){ const R=S.rank; if(!R.qt)return null; const [sx,sy]=d3.pointer(ev,d3.select("#rkMap svg").node()),[x,y]=rkBp([sx,sy]); return R.qt.find(x,y,9/R.zoom.k/(R.lensOn?RK_LENS_M:1)); }
+function rkMapNear(ev){ const R=S.rank; if(!R.qt)return null; const [sx,sy]=d3.pointer(ev,d3.select("#rkMap svg").node()),[x,y]=rkBp([sx,sy]); if(R.lensOn&&!R.drag){ const K=R.zoom.k*RK_LENS_M,n=rkLensLayout().qt.find(x,y,9/K); return n?n.o:null; } return R.qt.find(x,y,9/R.zoom.k); }
 function rkMapBuild(){
   if(S.rank.drag)return false;          /* never redraw the map while a box is being dragged (that broke the drag) */
   const R=S.rank,host=$("rkMap"),W=Math.max(260,Math.round(host.clientWidth)),H=R.big?Math.max(260,Math.min(Math.round(W*.62),window.innerHeight-130)):Math.round(W*.62);
@@ -855,18 +890,21 @@ function rkMapBuild(){
     .filter(e=>e.type==="wheel"?(R.big||e.ctrlKey||e.metaKey):(e.type==="dblclick"?false:(!e.button&&!e.shiftKey&&!e.ctrlKey&&R.zoom.k>1.001)));
   svg.call(R.zoomB).on("dblclick.zoom",null);
   R.mapG=svg.append("g").attr("class","brush").call(R.brush); if(R.geoBox)R.mapG.call(R.brush.move,rkBoxScreen());
-  R.mapG.selectAll(".overlay,.selection").style("cursor","crosshair").on("mousemove.tip",function(e){ R.lensC=d3.pointer(e,svg.node()); rkLensDraw(R.lensC); const o=rkMapNear(e); if(o){ const it=S.rank.items.find(x=>x.d.UNITID===o.d.UNITID),d=o.d; showTip(e,it?rkTip(it):`<b>${esc(d.INSTNM)}</b><br>${esc(d.CITY)}, ${esc(d.STABBR)}<br>${TEXT.figure.outsideBox}`,R.lensOn&&!R.drag?Math.round(rkLensR()*.75)+8:14); rkHover(d.UNITID); } else { hideTip(); rkHover(null); } }).on("mouseleave.tip",()=>{R.lensC=null; rkLensDraw(null); hideTip(); rkHover(null)});
+  R.mapG.selectAll(".overlay,.selection").style("cursor","crosshair").on("mousemove.tip",function(e){ R.lensC=d3.pointer(e,svg.node()); rkLensDraw(R.lensC); const o=rkMapNear(e); if(o){ const it=S.rank.items.find(x=>x.d.UNITID===o.d.UNITID),d=o.d; showTip(e,it?rkTip(it):`<b>${esc(d.INSTNM)}</b><br>${esc(d.CITY)}, ${esc(d.STABBR)}<br>${TEXT.figure.outsideBox}`,14); rkTipAvoidLens(e); rkHover(d.UNITID); } else { hideTip(); rkHover(null); } }).on("mouseleave.tip",()=>{R.lensC=null; rkLensDraw(null); hideTip(); rkHover(null)});
   svg.append("g").attr("class","hi").style("pointer-events","none");
   /* layers above the dots: hovered dot, numbered circles (top schools and pins), magnifier on top (it lets the mouse through) */
   svg.insert("path","g.brush").attr("class","hovdot").style("display","none").style("pointer-events","none");
   svg.select("g.hi").raise();
-  const lens=svg.append("g").attr("class","lens").style("pointer-events","none").style("display","none");
-  lens.append("clipPath").attr("id","rkLensClip").append("circle").attr("class","lc");
-  const lc=lens.append("g").attr("clip-path","url(#rkLensClip)");
+  svg.append("circle").attr("class","lensmark").attr("fill","none").attr("stroke","var(--gry2)").attr("stroke-width",1).style("display","none").style("pointer-events","none");
+  let ov=d3.select("#rkLensSvg"); if(ov.empty())ov=d3.select("body").append("svg").attr("id","rkLensSvg").attr("aria-hidden","true");
+  ov.style("position","fixed").style("pointer-events","none").style("z-index",65).style("display","none").style("overflow","visible").html("");
+  ov.append("clipPath").attr("id","rkLensClip").append("circle").attr("class","lc");
+  const lc=ov.append("g").attr("clip-path","url(#rkLensClip)");
   lc.append("circle").attr("class","lc").attr("fill","var(--panel)");
   lc.append("g").attr("class","lw").selectAll("path").data(states.features).join("path").attr("d",path).attr("fill","var(--sgrey)").attr("stroke","var(--panel)");
-  lc.append("g").attr("class","ld"); lc.append("g").attr("class","lh");
-  lens.append("circle").attr("class","lc").attr("fill","none").attr("stroke","var(--gry2)").attr("stroke-width",1.5);
+  lc.append("g").attr("class","ll"); lc.append("g").attr("class","ld"); lc.append("g").attr("class","lh");
+  lc.append("path").attr("class","lx").attr("stroke","var(--gry2)").attr("stroke-width",1.2);
+  ov.append("circle").attr("class","lc").attr("fill","none").attr("stroke","var(--gry2)").attr("stroke-width",1.5).style("filter","drop-shadow(0 1px 3px rgba(0,0,0,.25))");
   return true;
 }
 const rkMapSym=d3.symbol();
@@ -875,7 +913,7 @@ function rkMapUpdate(){
   const had=!!R.geoBox; if(rkMapBuild()&&(had||R.geoBox)){ rkUpdate(false,{track:false}); return; }
   const pop=rkRank(R.cols,true),inIt=new Set(R.items.map(it=>it.d.UNITID)),pts=[];
   const dat=pop.filter(it=>R.pos.has(it.d.UNITID)).map(it=>{const p=R.pos.get(it.d.UNITID),ins=inIt.has(it.d.UNITID),o={id:it.d.UNITID,d:it.d,x:p[0],y:p[1],ins}; pts.push(o); return o});
-  R.qt=d3.quadtree().x(o=>o.x).y(o=>o.y).addAll(pts);
+  R.qt=d3.quadtree().x(o=>o.x).y(o=>o.y).addAll(pts); R.qtPts=pts; R.qtStamp=(R.qtStamp||0)+1; clearTimeout(R.lensT); R.lensT=setTimeout(()=>{ if(S.rank.lensOn)rkLensLayout(); },150);
   const svg=d3.select("#rkMap svg");
   svg.select("g.dots").selectAll("path").data(dat,o=>o.id).join("path").attr("transform",o=>{const q=rkSp([o.x,o.y]);return `translate(${q[0]},${q[1]})`}).attr("d",o=>rkMapSym.size(o.ins?26:12).type(RK_SHAPE[o.d.Control]||d3.symbolCircle)()).attr("fill",o=>o.ins?RK_DOT_COL:RK_DOT_OUT).attr("fill-opacity",o=>o.ins?.9:.8).attr("stroke","#fff").attr("stroke-width",o=>o.ins?.6:.4).sort((a,b)=>a.ins-b.ins);
   const hi=rkHi().filter(it=>R.pos.has(it.d.UNITID)),gh=svg.select("g.hi");
