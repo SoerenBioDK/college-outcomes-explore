@@ -79,6 +79,18 @@ button.info:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #rkMapLg{margin-bottom:6px;font-size:11px;gap:4px 10px}
 #rkMap{min-height:60px}
 #rkMapNote{margin:6px 0}
+/* field of study: a scrollable list of tick boxes (several fields allowed) and the chosen fields as small tags */
+.fl{max-height:150px;overflow-y:auto;border:1px solid var(--line);border-radius:4px;padding:3px 6px;background:var(--panel)}
+.fl label{display:flex;gap:6px;align-items:flex-start;padding:2px 0;font-size:12px;color:var(--fg);cursor:pointer;line-height:1.3}
+.fl label input{margin:2px 0 0;flex:none}
+.fl label span.n{color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.chips:empty{display:none}
+.chips .chip{font-size:11px;background:var(--sgrey);border:1px solid var(--line);border-radius:10px;padding:1px 3px 1px 8px;display:inline-flex;gap:3px;align-items:center;max-width:100%}
+.chips .chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chips .chip button{border:0;background:none;cursor:pointer;padding:0 3px;color:var(--muted);font-size:12px;line-height:1}
+.chips .lbl{font-size:11px;color:var(--muted);align-self:center}
+.chips button.clr{border:0;background:none;color:var(--accent);font-size:11px;cursor:pointer;padding:0 2px;text-decoration:underline}
 /* hover box: the "Per variable" line is a small heading with a thin line above it */
 .tip .tipo{opacity:.75}
 /* hover card (dark, same colours as the other tooltips; greys from ColorBrewer Greys, pin colour from Dark2) */
@@ -183,7 +195,7 @@ svg text{fill:var(--fg)}
     <section class="panel crit" aria-label="Filters">
       <h3 id="tR" data-text="filters.title"></h3><p class="cnt" id="sR"></p>
       <div class="field"><label for="rkGroup" data-text="filters.group"></label><select id="rkGroup"></select></div>
-      <div class="field"><label for="rkField" data-text="filters.field"></label><select id="rkField"></select></div>
+      <div class="field"><span class="lab" data-text="filters.field"></span><div id="rkFieldList" class="fl" role="group" aria-label="Fields of study"></div><div id="rkFieldChips" class="chips"></div></div>
       <div class="fpair">
         <div class="field"><label for="rkType" data-text="filters.type"></label><select id="rkType"></select></div>
         <div class="field"><label for="rkQ" data-text="filters.search"></label><input type="text" id="rkQ" data-text-placeholder="filters.searchPlaceholder" autocomplete="off"></div>
@@ -327,6 +339,7 @@ const TEXT = {
     groupAny: "Any group",
     fieldAny: "Any field",
     fieldAll: "All fields in this group",
+    fieldsChosen: "Any of:", fieldsClear: "clear", fieldRemove: name => `Remove ${name}`,
     fieldOther: "Other",
     hardTitle: "Filters",                                           // heading above the list of filters
     addFilter: "+ Add a filter",
@@ -390,6 +403,8 @@ const TEXT = {
     headFieldLab: "Field of study", headGroupLab: "Field group", headFieldAll: "All fields",
     /* hover box: the school's programs in the chosen field / field group */
     tipField: name => `Your field: ${name}`,
+    tipFields: names => `Your fields here: ${names}`,
+    headFieldsLab: n => `Fields of study (any of ${n})`,
     tipGroup: (group, names) => `In ${group}: ${names}`,
     headRank: "Rank",
     headConf: "Conf.",
@@ -627,7 +642,11 @@ function rkCompute(track){
   R.chg=track?chg:null; if(chg.size)R.chgT=performance.now();
   R.lastRank=new Map(items.map(it=>[it.d.UNITID,it.rank]));
 }
-function rkApplyField(){ const R=S.rank; if(!R.field&&!R.group){R.fieldSet=null;return} const b=findBase(R.field,R.group); R.fieldSet=new Set(b.map(d=>d.UNITID)); }
+/* FIELD FILTER: ticked fields win: a school is kept if it has ANY of the ticked fields. With no field ticked, a chosen field group
+   keeps schools with any program in that group. (Several fields allowed since 2026-12-07.) */
+function rkApplyField(){ const R=S.rank; R.fields=R.fields||[];
+  if(R.fields.length){ R.fieldSet=new Set(R.fields.flatMap(c=>(PROGBYFIELD.get(c)||[]).map(g=>g.u))); return; }
+  if(!R.group){R.fieldSet=null;return} const b=findBase("",R.group); R.fieldSet=new Set(b.map(d=>d.UNITID)); }
 const rkHi=()=>{const R=S.rank; return R.pins.length?R.items.filter(it=>R.pins.includes(it.d.UNITID)):R.items.slice(0,Math.min(8,R.nrows))};
 function rkSetWeights(ws){ const t=d3.sum(ws); S.rank.cols.forEach((c,i)=>c.w=ws[i]/t); }
 function rkLines(t,m){ if(m<4)return[]; const cut=s=>s.length>m?s.slice(0,m-1)+"…":s; if(t.length<=m)return[t]; const w=t.split(" "); let a=w[0],i=1; while(i<w.length&&(a+" "+w[i]).length<=m){a+=" "+w[i];i++} const b=w.slice(i).join(" "); return [cut(a),b?cut(b):""]; }
@@ -642,7 +661,8 @@ function renderRankHeader(){
   let g=svg.select("g.main"); if(g.empty())g=svg.append("g").attr("class","main");
   const lab=(cls,x,y,t,anchor,big)=>{let e=g.select("text."+cls); if(e.empty())e=g.append("text").attr("class",cls).style("fill",big?"var(--fg)":"var(--muted)").style("font-size",big?"14px":"11px").style("font-weight",big?700:600); e.attr("x",x).attr("y",y).attr("text-anchor",anchor||"start").text(t)};
   { const R=S.rank,T=TEXT.figure,mx=Math.floor((L.nameX+L.nameW-8)/8),cut=t=>t.length>mx?t.slice(0,mx-1)+"\u2026":t;
-    const lb=R.field?T.headFieldLab:R.group?T.headGroupLab:T.headFieldLab, v=R.field?(CIPN.get(R.field)||R.field):R.group?R.group:T.headFieldAll;
+    const F=R.fields||[], lb=F.length>1?T.headFieldsLab(F.length):F.length?T.headFieldLab:R.group?T.headGroupLab:T.headFieldLab,
+      v=F.length?F.map(c=>CIPN.get(c)||c).join("; "):R.group?R.group:T.headFieldAll;
     lab("ttl2",4,14,lb); lab("ttl",4,31,cut(v),"start",true); g.select("text.ttl").select("title").remove(); g.select("text.ttl").append("title").text(v); } lab("hrank",L.nameX-22,RK_HH-6,TEXT.figure.headRank,"end"); lab("hconf",4,RK_HH-6,TEXT.figure.headConf,"start"); lab("hname",L.nameX,RK_HH-6,TEXT.figure.headSchool); 
   // right side: one header per variable (name, direction, histogram of all schools with a range brush)
   g.selectAll("g.hc").data(R.fig,c=>c.k).join(e=>{const h=e.append("g").attr("class","hc"); h.append("text").attr("class","nm1").style("font-size","12px").style("font-weight",700); h.append("text").attr("class","nm2").style("font-size","12px").style("font-weight",700);
@@ -707,8 +727,9 @@ const rkTip=it=>{const d=it.d,R=S.rank,T=TEXT.figure,col=R.pins.includes(d.UNITI
   const sec1=`<div class="tcsec"><div class="tcl">${T.tipInRank}</div><div class="tcc">${T.tipConf(rkConf(it).pct,rkConf(it).n,rkConf(it).imp)}</div><div class="tg g4"><span class="th">${T.tipColVar}</span><span class="th r">${T.tipColW}</span><span class="th r">${T.tipColVal}</span>${rows}</div>${rkTipEstNote(it)}</div>`;
   return `<div class="tc">${head}${sec1}${rkTipOther(d)}</div>`; };
 /* hover box header: which of the school's programs match the chosen field (or field group) */
-const rkTipField=d=>{ const R=S.rank; if(!R.field&&!R.group)return ""; const T=TEXT.figure,cs=PROGBYSCHOOL.get(d.UNITID)||[];
-  if(R.field)return `<span class="tcfield">${esc(T.tipField(CIPN.get(R.field)||R.field))}</span>`;
+const rkTipField=d=>{ const R=S.rank,F=R.fields||[]; if(!F.length&&!R.group)return ""; const T=TEXT.figure,cs=PROGBYSCHOOL.get(d.UNITID)||[];
+  if(F.length){ const has=F.filter(c=>cs.includes(c)).map(c=>CIPN.get(c)||c); if(!has.length)return "";
+    return `<span class="tcfield">${esc(has.length>1?T.tipFields(has.join("; ")):T.tipField(has[0]))}</span>`; }
   const names=cs.filter(c=>grpOf(c)===R.group).map(c=>CIPN.get(c)||c).sort(); if(!names.length)return "";
   return `<span class="tcfield">${esc(T.tipGroup(R.group,names.join("; ")))}</span>`; };
 /* Under the ranked lines: how the "~" values were filled in (same state and type; all schools of the type if the state has too few) */
@@ -947,13 +968,16 @@ function rkMapUpdate(){
   R.popN=pop.length; $("rkMapNote").textContent=R.geoBox?TEXT.map.boxNote(R.items.length,pop.length):(R.zoom.k>1.001?TEXT.map.hintZoom:TEXT.map.hint);
   $("rkGeoClear").style.display=R.geoBox?null:"none"; rkMapRings();
 }
-function rkFillField(){ const R=S.rank,g=$("rkGroup"),s=$("rkField");
+function rkFillField(){ const R=S.rank,g=$("rkGroup"),box=$("rkFieldList"),ch=$("rkFieldChips"); R.fields=R.fields||[];
   const add=(sel,k,l)=>{const e=document.createElement("option");e.value=k;e.textContent=l;sel.appendChild(e)};
-  /* menu 1: the broad field groups (our own grouping of the two-digit CIP codes) */
+  /* menu: the broad field groups (our own grouping of the two-digit CIP codes); it also narrows the tick list below */
   g.innerHTML=""; add(g,"",TEXT.filters.groupAny); GROUPS.forEach(([n])=>{ if(FIELDOPTS.some(o=>o.grp===n)) add(g,n,n); }); g.value=R.group||"";
-  /* menu 2: the single fields (four-digit CIP codes); only those of the chosen group, or all fields when no group is chosen */
-  s.innerHTML=""; add(s,"",R.group?TEXT.filters.fieldAll:TEXT.filters.fieldAny);
-  FIELDOPTS.filter(o=>!R.group||o.grp===R.group).sort((a,b)=>a.label.localeCompare(b.label)).forEach(o=>add(s,o.c,o.label)); s.value=R.field||""; }
+  /* tick list: the single fields (four-digit CIP codes) of the chosen group, or all fields when no group is chosen */
+  const sel=new Set(R.fields), opts=FIELDOPTS.filter(o=>!R.group||o.grp===R.group).sort((a,b)=>a.label.localeCompare(b.label));
+  box.innerHTML=opts.map(o=>{ const m=o.label.match(/^(.*) \((\d+) schools\)$/), nm=m?m[1]:o.label, n=m?m[2]:"";
+    return `<label><input type="checkbox" value="${o.c}"${sel.has(o.c)?" checked":""}><span>${esc(nm)} <span class="n">(${n})</span></span></label>`; }).join("");
+  /* the ticked fields as tags (they stay when another group is chosen above) */
+  ch.innerHTML=R.fields.length?`<span class="lbl">${TEXT.filters.fieldsChosen}</span>`+R.fields.map(c=>{ const nm=esc(CIPN.get(c)||c); return `<span class="chip" title="${nm}"><span>${nm}</span><button type="button" data-c="${c}" aria-label="${esc(TEXT.filters.fieldRemove(CIPN.get(c)||c))}">&times;</button></span>`; }).join("")+`<button type="button" class="clr">${TEXT.filters.fieldsClear}</button>`:""; }
 /* ---- filters: any variable, with a lowest and a highest allowed value (stored in S.rank.ranges, the same place the histogram brush writes to) ---- */
 let rkFSig="";
 function rkFiltersUI(){ const R=S.rank,host=$("rkFilters"),keys=Object.keys(R.ranges),sig=keys.join("|");
@@ -978,8 +1002,11 @@ function rkFillState(){ const R=S.rank,s=$("rkState"); s.innerHTML=""; const add
   [...new Set(rows.filter(d=>!R.region||d.Region===R.region).map(d=>d.STABBR))].sort((a,b)=>(RK_STN[a]||a).localeCompare(RK_STN[b]||b)).forEach(a=>add(a,RK_STN[a]||a)); s.value=R.state; }
 function rkSetup(){
   fillSelect("rkType",[["All",TEXT.filters.typeAll],["Public","Public"],["Private nonprofit","Private nonprofit"],["Private for-profit","Private for-profit"]],"All",v=>{S.rank.type=v; rkUpdate(false,{track:false})});
-  rkFillField(); $("rkGroup").addEventListener("change",e=>{const R=S.rank; R.group=e.target.value; R.field=""; rkApplyField(); rkFillField(); rkUpdate(true,{track:false}); rkSyncControls();});
-  $("rkField").addEventListener("change",e=>{const R=S.rank,v=e.target.value; R.field=v; if(v)R.group=FIELDOPTS.find(o=>o.c===v).grp; rkApplyField(); rkFillField(); rkUpdate(true,{track:false}); rkSyncControls();});
+  rkFillField(); $("rkGroup").addEventListener("change",e=>{const R=S.rank; R.group=e.target.value; R.field=""; /* ticked fields are kept */ rkApplyField(); rkFillField(); rkUpdate(true,{track:false}); rkSyncControls();});
+  const rkFieldsChanged=()=>{ rkApplyField(); rkFillField(); rkUpdate(true,{track:false}); rkSyncControls(); };
+  $("rkFieldList").addEventListener("change",e=>{ const R=S.rank,c=e.target.value; if(!c)return; const k=$("rkFieldList").scrollTop;
+    R.fields=e.target.checked?[...new Set([...(R.fields||[]),c])]:(R.fields||[]).filter(x=>x!==c); rkFieldsChanged(); $("rkFieldList").scrollTop=k; });
+  $("rkFieldChips").addEventListener("click",e=>{ const R=S.rank,b=e.target.closest("button"); if(!b)return; R.fields=b.classList.contains("clr")?[]:(R.fields||[]).filter(x=>x!==b.dataset.c); rkFieldsChanged(); });
   rkFillRegion(); rkFillState();
   $("rkRegion").addEventListener("change",e=>{const R=S.rank; R.region=e.target.value; if(R.state&&R.region&&RK_STREG.get(R.state)!==R.region)R.state=""; rkFillState(); rkUpdate(false,{track:false})});
   $("rkState").addEventListener("change",e=>{S.rank.state=e.target.value; rkUpdate(false,{track:false})});
@@ -997,7 +1024,7 @@ function rkSetup(){
   $("rkAdd").addEventListener("change",e=>rkAdd(e.target.value));
   $("rkFAdd").addEventListener("change",e=>{ const k=e.target.value; if(!k)return; const s=rkStat(k); S.rank.ranges[k]=[s.lo,s.hi]; rkUpdate(true,{track:false}); });
   $("rkReset").addEventListener("click",()=>{S.rank.cols.forEach(c=>c.imp=5); rkUpdate(true,{animate:true})});
-  $("rkClear").addEventListener("click",()=>{const R=S.rank; R.geoBox=null; rkMapClearBrush(); R.ranges={}; R.q=""; R.type="All"; R.group=""; R.field=""; R.region=""; R.state=""; rkApplyField(); rkFillField(); rkFillRegion(); $("rkQ").value=""; rkSyncControls(); rkUpdate(true,{track:false})});
+  $("rkClear").addEventListener("click",()=>{const R=S.rank; R.geoBox=null; rkMapClearBrush(); R.ranges={}; R.q=""; R.type="All"; R.group=""; R.field=""; R.fields=[]; R.region=""; R.state=""; rkApplyField(); rkFillField(); rkFillRegion(); $("rkQ").value=""; rkSyncControls(); rkUpdate(true,{track:false})});
   $("rkQ").addEventListener("input",e=>{S.rank.q=e.target.value; later(()=>rkUpdate(false,{track:false}))});
   rkFillAdd(); rkFillFilterAdd();
   const hs=$("rkHome"); [["",TEXT.weights.homeNone],[RK_INTL,TEXT.weights.homeIntl]].concat([...new Set(rows.map(d=>d.STABBR))].sort((a,b)=>(RK_STN[a]||a).localeCompare(RK_STN[b]||b)).map(a=>[a,RK_STN[a]||a])).forEach(([v,l])=>{const e=document.createElement("option"); e.value=v; e.textContent=l; hs.appendChild(e)});
