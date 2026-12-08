@@ -901,10 +901,10 @@ const RK_MAP_LAND="#f0f0f0", RK_MAP_LINE="#bdbdbd", RK_MAP_EDGE="#969696", RK_MA
 /* hover/click reach: a school reacts when the mouse is within this many screen pixels of it (was 9) */
 const RK_NEAR_PX=14; /* with the magnifier on, the reach is counted in real mouse pixels: the nearest school in the magnified view still wins */
 const RK_NEAR_LENS_PX=10;
-/* school names appear from this zoom on; each name gets a thin line to its school; names that would overlap are left out (best rank first) */
-const RK_NLAB_K=8, RK_NLAB_MAX=32;
+/* school names appear from this zoom on; each name gets a thin line to its school */
+const RK_NLAB_K=15;   /* names of ALL visible schools from 15x zoom (2026-12-08) */
 /* state names appear when zooming in: fade in between zoom 1.8x and 2.6x; a state shows its full name if it fits, else its two-letter code, else nothing */
-const RK_LAB_K0=1.8, RK_LAB_K1=2.6, RK_LAB_CH=6.6;
+const RK_LAB_K0=1.8, RK_LAB_K1=2.6, RK_LAB_CH=8.4;   /* estimated width of one letter of a state name (12 px, spaced capitals), used to check that the name fits */
 /* Hover: no ring. The hovered school's dot is drawn bigger with a white outline; a numbered (top/pinned) circle grows a little. */
 function rkMapRings(){ const R=S.rank; if(!R.pos||!R.mapW)return; const svg=d3.select("#rkMap svg"); if(svg.empty())return;
   const id=R.hov, p=id!=null?R.pos.get(id):null, hs=svg.select("g.hi").selectAll("g.h"), inHi=!hs.filter(it=>it.d.UNITID===id).empty();
@@ -1001,7 +1001,7 @@ function rkMapPlace(){ const R=S.rank,z=R.zoom,svg=d3.select("#rkMap svg"); if(s
 function rkMapLabels(){ const R=S.rank,z=R.zoom,svg=d3.select("#rkMap svg"); if(svg.empty()||!R.labs)return;
   const op=Math.max(0,Math.min(1,(z.k-RK_LAB_K0)/(RK_LAB_K1-RK_LAB_K0)));
   svg.select("g.slab").style("display",op>0?null:"none").selectAll("text").each(function(l){ const t=d3.select(this),w=l.w*z.k,h=l.h*z.k;
-    const txt=(l.nm.length*RK_LAB_CH+8<w&&h>16)?l.nm:((l.ab.length*RK_LAB_CH+6<w&&h>14)?l.ab:"");
+    const txt=(l.nm.length*RK_LAB_CH+8<w&&h>20)?l.nm:((l.ab.length*RK_LAB_CH+6<w&&h>18)?l.ab:"");
     const q=rkSp([l.x,l.y]); t.attr("x",q[0]).attr("y",q[1]).text(txt).style("opacity",op); }); }
 const rkNameCtx=document.createElement("canvas").getContext("2d");
 function rkMapNames(){ const R=S.rank,z=R.zoom,svg=d3.select("#rkMap svg"); if(svg.empty()||!R.qtPts)return;
@@ -1009,27 +1009,31 @@ function rkMapNames(){ const R=S.rank,z=R.zoom,svg=d3.select("#rkMap svg"); if(s
   if(z.k>=RK_NLAB_K){
     rkNameCtx.font='400 9.5px "Public Sans",system-ui,sans-serif';
     const rank=new Map(R.items.map(it=>[it.d.UNITID,it.rank])),pins=new Set(R.pins);
-    const vis=R.qtPts.map(o=>{const q=rkSp([o.x,o.y]);return {o,sx:q[0],sy:q[1]}}).filter(p=>p.sx>-20&&p.sx<W+20&&p.sy>-20&&p.sy<H+20);
+    const vis=R.qtPts.map(o=>{const q=rkSp([o.x,o.y]);return {o,sx:q[0],sy:q[1]}}).filter(p=>p.sx>-2&&p.sx<W+2&&p.sy>-2&&p.sy<H+2);
     /* obstacles: every visible school symbol (numbered circles are larger) */
     const hiIds=new Set(rkHi().map(it=>it.d.UNITID)),obs=vis.map(p=>{const r=hiIds.has(p.o.id)?9:4;return [p.sx-r,p.sy-r,p.sx+r,p.sy+r]});
-    const placed=[],hit=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
-    /* best-ranked (and pinned) schools get their name first; schools outside a drawn box get none */
-    const cand=vis.filter(p=>p.o.ins).sort((a,b)=>(pins.has(b.o.id)-pins.has(a.o.id))||((rank.get(a.o.id)||1e9)-(rank.get(b.o.id)||1e9)));
-    const dirs=[[1,0],[-1,0],[1,-1],[-1,-1],[1,1],[-1,1],[0,-1],[0,1]];
-    for(const p of cand){ if(out.length>=RK_NLAB_MAX)break;
+    const placed=[],ov=(a,b)=>Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1]));
+    /* every visible school gets its name IF it fits (2026-12-08, option 1). Order: pinned, then by rank, then schools outside a drawn box.
+       Each name tries 16 directions at 4 distances and takes the first spot that covers no other name and no school symbol.
+       A name with no free spot is left out (the school still shows its name on hover); zooming in frees space for more names */
+    const cand=vis.sort((a,b)=>(pins.has(b.o.id)-pins.has(a.o.id))||(b.o.ins-a.o.ins)||((rank.get(a.o.id)||1e9)-(rank.get(b.o.id)||1e9)));
+    const dirs=d3.range(16).map(i=>{const a=i*Math.PI/8;return [Math.cos(a),Math.sin(a)]}).sort((a,b)=>Math.abs(a[1])-Math.abs(b[1]));
+    for(const p of cand){
       let nm=p.o.d.INSTNM; if(nm.length>32)nm=nm.slice(0,30)+"\u2026";
-      const tw=rkNameCtx.measureText(nm).width,th=12;
-      for(const dist of [18,30]){ let ok=null;
-        for(const [dx,dy] of dirs){ const ax=p.sx+dx*dist,ay=p.sy+dy*dist*.75;
-          const x0=dx>0?ax:dx<0?ax-tw:ax-tw/2,y0=ay-th/2,r=[x0-2,y0-1,x0+tw+2,y0+th+1];
-          if(r[0]<2||r[2]>W-2||r[1]<2||r[3]>H-2)continue;
-          if(placed.some(q=>hit(q,r))||obs.some(q=>hit(q,r)))continue;
-          ok={p,nm,x:dx>0?ax:dx<0?ax:ax,y:ay,anchor:dx>0?"start":dx<0?"end":"middle",lx:dx>0?x0-1:dx<0?x0+tw+1:ax,ly:dx===0?(dy<0?y0+th:y0):ay}; placed.push(r); break; }
-        if(ok){ out.push(ok); break; } } } }
+      const tw=rkNameCtx.measureText(nm).width,th=11; let best=null;
+      for(const dist of [16,26,38,52]){
+        for(const [dx,dy] of dirs){ const ax=p.sx+dx*dist,ay=p.sy+dy*dist*.8,side=dx>.3?1:dx<-.3?-1:0;
+          const x0=side>0?ax:side<0?ax-tw:ax-tw/2,y0=ay-th/2,r=[x0-2,y0-1,x0+tw+2,y0+th+1];
+          const outside=(r[0]<2||r[2]>W-2||r[1]<2||r[3]>H-2)?1e6:0;
+          let cost=outside+dist*.5; for(const q of placed)cost+=ov(q,r)*20; for(const q of obs)cost+=ov(q,r)*3;
+          if(!best||cost<best.cost)best={cost,d0:dist,p,nm,x:ax,y:ay,anchor:side>0?"start":side<0?"end":"middle",lx:side>0?x0-1:side<0?x0+tw+1:ax,ly:side===0?(dy<0?y0+th:y0):ay,r};
+          if(cost===dist*.5)break; }
+        if(best&&best.cost===dist*.5)break; }
+      if(best.cost>best.d0*.5)continue;   /* not free: it would cover a name or a school, or stick out of the map */ placed.push(best.r); out.push(best); } }
   svg.select("g.nline").selectAll("line").data(out,l=>l.p.o.id).join("line").attr("x1",l=>l.p.sx).attr("y1",l=>l.p.sy).attr("x2",l=>l.lx).attr("y2",l=>l.ly)
     .attr("stroke",RK_MAP_EDGE).attr("stroke-width",.8);
   svg.select("g.nlab").selectAll("text").data(out,l=>l.p.o.id).join("text").attr("x",l=>l.x).attr("y",l=>l.y).attr("dy","0.35em").attr("text-anchor",l=>l.anchor).text(l=>l.nm)
-    .style("font-family","var(--sans)").style("font-size","9.5px").style("font-weight",400).style("fill","#252525")
+    .style("font-family","var(--sans)").style("font-size","9.5px").style("font-weight",400).style("fill",l=>l.p.o.ins?"#252525":RK_MAP_EDGE)
     .style("stroke",RK_MAP_LAND).style("stroke-width",3).style("stroke-linejoin","round").style("paint-order","stroke"); }
 function rkMapBigSet(on){ const R=S.rank; if(R.big===on)return; R.big=on; $("rkMapBox").classList.toggle("mapbig",on); $("rkMapBig").innerHTML=on?"&times;":"&#x2922;"; $("rkMapBig").title=$("rkMapBig").ariaLabel=on?TEXT.map.collapse:TEXT.map.expand; rkMapUpdate(); }
 function rkMapClearBrush(){ const R=S.rank; if(R.mapG&&R.brush)R.mapG.call(R.brush.move,null); }
@@ -1053,7 +1057,7 @@ function rkMapBuild(){
     const c=path.centroid(ft),b=path.bounds(ft); if(!c||isNaN(c[0]))return null;
     return {x:c[0],y:c[1],w:b[1][0]-b[0][0],h:b[1][1]-b[0][1],nm:nm,ab:ab||""}; }).filter(Boolean);
   svg.append("g").attr("class","slab").attr("aria-hidden","true").style("pointer-events","none").selectAll("text").data(R.labs).join("text")
-    .attr("text-anchor","middle").attr("dy","0.35em").style("font-family","var(--sans)").style("font-size","9.5px").style("font-weight",500).style("letter-spacing",".12em").style("text-transform","uppercase")
+    .attr("text-anchor","middle").attr("dy","0.35em").style("font-family","var(--sans)").style("font-size","12px").style("font-weight",500).style("letter-spacing",".12em").style("text-transform","uppercase")
     .style("fill",RK_MAP_EDGE).style("stroke",RK_MAP_LAND).style("stroke-width",3).style("stroke-linejoin","round").style("paint-order","stroke").style("opacity",0);
   R.byId=new Map(rows.map(d=>[d.UNITID,d])); R.lensC=null;
   R.pos=new Map(); for(const d of rows){ if(d.LATITUDE==null||d.LONGITUDE==null)continue; const p=proj([d.LONGITUDE,d.LATITUDE]); if(p)R.pos.set(d.UNITID,p); }
