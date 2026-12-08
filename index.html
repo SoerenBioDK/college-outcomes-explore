@@ -124,6 +124,7 @@ button.info:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .tip .tcs{flex:none;display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}
 .tip .tcs span{font-size:10px;opacity:.7}
 .tip .tcs b{font:700 18px/1.15 var(--mono)}
+.tip .tcs.cf b{font-size:15px;opacity:.85}   /* confidence score: a little smaller than the score */
 .tip .tcr{height:3px}
 .tip .tcsec{padding:7px 11px 8px}
 .tip .tcsec.o{border-top:1px solid rgba(255,255,255,.18)}
@@ -474,7 +475,7 @@ const TEXT = {
     tipHead: "Per variable (100% = best school)",
     tipOtherHead: "Not in your ranking",
     tipInRank: "In your ranking",
-    tipScore: "Your score", tipOf100: "of 100",
+    tipScore: "Your score", tipOf100: "of 100", tipConfLab: "Confidence score",
     tipColVar: "Variable", tipColW: "Share of score", tipColPts: "Points", tipColVal: "Value",
     tipNoData: "no data",
     tipOther: (name, value) => `${name}: ${value}`,
@@ -790,7 +791,8 @@ const rkTip=it=>{const d=it.d,R=S.rank,T=TEXT.figure,col=R.pins.includes(d.UNITI
     if(x==null)return `<span>${nm}</span><span class="tcn2">${w}</span><span class="tcv">${T.tipNoData}</span>`;
     const e=it.est.has(c.k);
     return `<span>${nm}</span><span class="tcn2">${w}</span><span class="tcv${e?" est":""}">${e?"~":""}${rkFmt(c.k,x)}</span>`; }).join("");
-  const sec1=`<div class="tcsec"><div class="tcl">${T.tipInRank}</div><div class="tcc">${T.tipConf(rkConf(it).pct,rkConf(it).n,rkConf(it).imp)}</div><div class="tg g4"><span class="th">${T.tipColVar}</span><span class="th r">${T.tipColW}</span><span class="th r">${T.tipColVal}</span>${rows}</div></div>`;
+  /* no confidence score in the hover card (removed 2026-12-08); it is shown as "Conf." in the ranking table */
+  const sec1=`<div class="tcsec"><div class="tg g4"><span class="th">${T.tipColVar}</span><span class="th r">${T.tipColW}</span><span class="th r">${T.tipColVal}</span>${rows}</div></div>`;
   /* the "Estimated: no data, so the median of ..." note under the card was removed (2026-12-08): the dashed "~" box marks an estimate */
   return `<div class="tc">${head}${sec1}${rkTipOther(d)}</div>`; };
 /* hover box header: which of the school's programs match the chosen field (or field group) */
