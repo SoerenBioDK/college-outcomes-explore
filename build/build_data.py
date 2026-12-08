@@ -53,7 +53,8 @@ RAW = [
     # --- outcomes
     "MD_EARN_WNE_P10",      # median earnings 10 years after entry (working, not enrolled)
     "MD_EARN_WNE_INC1_P10", # same, only for students from the lowest family-income group
-    "C150_4", "C150_L4",    # completion within 150% of normal time: 4-year schools / shorter-program schools
+    "C150_4_POOLED_SUPP", "C150_L4_POOLED_SUPP",  # completion within 150% of normal time, pooled over 2 years and left
+                            # empty when fewer than 30 students are behind it: 4-year schools / shorter-program schools
     "RET_FT4", "RET_FTL4",  # first-year retention, full-time students: 4-year schools / shorter-program schools
     "GRAD_DEBT_MDN",        # median debt of students who completed
     "BBRR2_FED_UG_DFLT",    # share of federal borrowers in default 2 years after repayment starts
@@ -117,8 +118,12 @@ print(f"  schools kept:                     {len(out):,}")
 out["Earnings_10yr"] = df["MD_EARN_WNE_P10"].round(0)
 # Same, but only students from the lowest family-income group.
 out["Earnings_10yr_inc_low"] = df["MD_EARN_WNE_INC1_P10"].round(0)
-# Completion rate in percent. .fillna(...) = use C150_4 if it exists, otherwise C150_L4.
-out["Completion_rate"] = pct(df["C150_4"].fillna(df["C150_L4"]))
+# Completion rate in percent. .fillna(...) = use the 4-year column if it exists, otherwise the shorter-program column.
+# Changed 2026-12-08: the POOLED_SUPP version instead of the one-year C150_4. It pools two years of students (four if the
+# two years have fewer than 30) and is empty ("suppressed") when fewer than 30 students are behind it, "where the outcome
+# of a single student could dramatically change the rate" (Institution documentation). The one-year rate gave 34 schools
+# 0% and 21 schools 100%, most based on 1-7 students. Empty values are estimated in the page like all missing values.
+out["Completion_rate"] = pct(df["C150_4_POOLED_SUPP"].fillna(df["C150_L4_POOLED_SUPP"]))
 # Retention rate in percent, same "first choice, otherwise second" rule.
 out["Retention_rate"] = pct(df["RET_FT4"].fillna(df["RET_FTL4"]))
 # Median debt of completers, dollars.
