@@ -1037,7 +1037,7 @@ function rkMapLabels(){ const R=S.rank,z=R.zoom,svg=d3.select("#rkMap svg"); if(
   svg.select("g.slab").style("display",op>0?null:"none").selectAll("text").each(function(l){ const t=d3.select(this),w=l.w*z.k,h=l.h*z.k;
     const txt=(l.nm.length*RK_LAB_CH+8<w&&h>20)?l.nm:((l.ab.length*RK_LAB_CH+6<w&&h>18)?l.ab:"");
     const q=rkSp([l.x,l.y]); t.attr("x",q[0]).attr("y",q[1]).text(txt).style("opacity",op); }); }
-const RK_MINI_W=130;   /* width of the mini map in pixels */
+const RK_MINI_W=260;   /* width of the mini map in pixels (doubled from 130 on 2026-12-08) */
 function rkMiniMap(){ const R=S.rank,z=R.zoom,mm=d3.select("#rkMap svg.minimap"); if(mm.empty())return;
   if(!R.big||z.k<=1.001){ mm.style("display","none"); return; }
   const s=R.miniS,W=R.mapW,svg=d3.select("#rkMap svg"),H=+svg.attr("height"); let x=-z.x/z.k*s,y=-z.y/z.k*s,w=W/z.k*s,h=H/z.k*s;
@@ -1094,9 +1094,9 @@ function rkMapBuild(){
   { const g=svg.append("g").attr("class","hovhi").style("display","none").style("pointer-events","none"); g.append("circle"); g.append("text"); }
   svg.append("circle").attr("class","lensmark").attr("fill","none").attr("stroke","var(--gry2)").attr("stroke-width",1).style("display","none").style("pointer-events","none");
   /* MINI MAP (2026-12-08): only in the big (fullscreen) map and only when zoomed in. A small grey overview of the whole map in
-     the bottom-left corner; a dark rectangle shows the part you are looking at. Not clickable. */
+     the TOP-left corner (moved from bottom-left 2026-12-08); a dark rectangle shows the part you are looking at. Not clickable. */
   { const mw=RK_MINI_W, s=mw/W, mh=Math.round(H*s), mm=d3.select(host).append("svg").attr("class","minimap").attr("aria-hidden","true").attr("width",mw).attr("height",mh)
-      .style("position","absolute").style("left","8px").style("bottom","8px").style("pointer-events","none").style("display","none")
+      .style("position","absolute").style("left","8px").style("top","8px").style("pointer-events","none").style("display","none")
       .style("background",RK_MAP_LAND).style("border","1px solid "+RK_MAP_LINE).style("border-radius","4px").style("box-shadow","0 1px 3px rgba(0,0,0,.18)");
     mm.append("g").attr("transform",`scale(${s})`).selectAll("path").data(states.features).join("path").attr("d",path).attr("fill","#ffffff").attr("stroke",RK_MAP_LINE).attr("stroke-width",.6/s);
     mm.append("rect").attr("class","mmv").attr("fill","none").attr("stroke","#252525").attr("stroke-width",1.3); R.miniS=s; }
