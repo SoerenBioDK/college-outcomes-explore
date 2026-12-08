@@ -22,6 +22,9 @@
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:14px;padding-inline:16px;padding-block:14px 28px}
 .wrap{max-width:1500px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
 header h1{font-size:20px;margin:0 0 2px;font-weight:700;letter-spacing:-.01em}
+/* page title: top of the left column, and it stays there while the left column scrolls (2026-12-08) */
+.rkside > header.ptitle{padding:2px 0 4px;background:var(--bg)}
+@media (min-width:1001px){ .rkside > header.ptitle{position:sticky;top:0;z-index:20;padding-top:8px;margin-top:-8px;box-shadow:0 6px 6px -6px rgba(0,0,0,.12)} }
 [hidden]{display:none!important}
 
 /* ---------- form controls ---------- */
@@ -107,6 +110,8 @@ button.info:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .tip .tcn b{font-size:13px}
 .tip .tcn span{font-size:11px;opacity:.75}
 .tip .tcn span.tcfield{opacity:.9;margin-top:2px;font-style:italic}
+.tip .tcn ul.tcfl{margin:3px 0 0;padding-left:14px;font-size:11px;line-height:1.3;opacity:.9}
+.tip .tcn ul.tcfl li{margin:0}
 .tip .tcs{flex:none;display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}
 .tip .tcs span{font-size:10px;opacity:.7}
 .tip .tcs b{font:700 18px/1.15 var(--mono)}
@@ -199,12 +204,12 @@ svg text{fill:var(--fg)}
 <body>
 <!-- Words the user reads are NOT written here: elements marked data-text="group.name" get their text from js/texts.js. -->
 <div class="wrap">
-<header><h1 data-text="pageTitle"></h1></header>
 
 <div class="grid" id="gridRank">
 
   <!-- left column: filters, importance sliders, region/state + map -->
   <div class="rkside">
+    <header class="ptitle"><h1 data-text="pageTitle"></h1></header>
     <section class="panel home need" id="rkHomeBox" aria-label="Your home state">
       <h3 data-text="home.title"></h3>
       <select id="rkHome" aria-label="Your home state"></select>
@@ -399,12 +404,13 @@ const TEXT = {
     state: "State",
     stateAll: "All states",
     stateAllInRegion: "All states in this region",
-    hint: "Hover to magnify. Drag a box to rank only schools inside it.",
+    hint: "",   /* hint under the map removed (2026-12-08) */
     dotsTitle: "Ranked school (shape = type)", dotsOut: "outside your box",
+    dotsTop: "Your top 15 (number = rank; pinned in colour)",
     lensOn: "Magnifier on: click to turn it off", lensOff: "Magnifier off: click to turn it on",
     boxNote: (inside, all) => `${inside.toLocaleString("en-US")} of ${all.toLocaleString("en-US")} schools inside your box are ranked.`,
     clearBox: "Clear map selection",
-    hintZoom: "Drag to move the map. Hold Shift and drag to draw a box. Hover to magnify.",
+    hintZoom: "",
     zoomIn: "Zoom in", zoomOut: "Zoom out", zoomReset: "Show the whole map",
     expand: "Make the map bigger", collapse: "Close the big map (Esc)"
   },
@@ -667,7 +673,10 @@ function rkCompute(track){
 function rkApplyField(){ const R=S.rank; R.fields=R.fields||[];
   if(R.fields.length){ R.fieldSet=new Set(R.fields.flatMap(c=>(PROGBYFIELD.get(c)||[]).map(g=>g.u))); return; }
   if(!R.group){R.fieldSet=null;return} const b=findBase("",R.group); R.fieldSet=new Set(b.map(d=>d.UNITID)); }
-const rkHi=()=>{const R=S.rank; return R.pins.length?R.items.filter(it=>R.pins.includes(it.d.UNITID)):R.items.slice(0,Math.min(8,R.nrows))};
+/* schools marked with a numbered circle on the map: ALL rows of the ranking (top 15 + pinned schools below them), always (2026-12-08).
+   Unpinned = black, pinned = their pin colour; pinned are drawn last (on top), and better ranks above worse ones. */
+const rkHi=()=>{const R=S.rank,top=R.items.slice(0,R.nrows),ex=R.items.filter(it=>R.pins.includes(it.d.UNITID)&&!top.includes(it)),pin=it=>R.pins.includes(it.d.UNITID)?1:0;
+  return [...top,...ex].sort((a,b)=>(pin(a)-pin(b))||(b.rank-a.rank));};
 function rkSetWeights(ws){ const t=d3.sum(ws); S.rank.cols.forEach((c,i)=>c.w=ws[i]/t); }
 function rkLines(t,m){ if(m<4)return[]; const cut=s=>s.length>m?s.slice(0,m-1)+"…":s; if(t.length<=m)return[t]; const w=t.split(" "); let a=w[0],i=1; while(i<w.length&&(a+" "+w[i]).length<=m){a+=" "+w[i];i++} const b=w.slice(i).join(" "); return [cut(a),b?cut(b):""]; }
 function rkLayout(){
@@ -747,11 +756,10 @@ const rkTip=it=>{const d=it.d,R=S.rank,T=TEXT.figure,col=R.pins.includes(d.UNITI
   const sec1=`<div class="tcsec"><div class="tcl">${T.tipInRank}</div><div class="tcc">${T.tipConf(rkConf(it).pct,rkConf(it).n,rkConf(it).imp)}</div><div class="tg g4"><span class="th">${T.tipColVar}</span><span class="th r">${T.tipColW}</span><span class="th r">${T.tipColVal}</span>${rows}</div>${rkTipEstNote(it)}</div>`;
   return `<div class="tc">${head}${sec1}${rkTipOther(d)}</div>`; };
 /* hover box header: which of the school's programs match the chosen field (or field group) */
-const rkTipField=d=>{ const R=S.rank,F=R.fields||[]; if(!F.length&&!R.group)return ""; const T=TEXT.figure,cs=PROGBYSCHOOL.get(d.UNITID)||[];
-  if(F.length){ const has=F.filter(c=>cs.includes(c)).map(c=>CIPN.get(c)||c); if(!has.length)return "";
-    return `<span class="tcfield">${esc(has.length>1?T.tipFields(has.join("; ")):T.tipField(has[0]))}</span>`; }
-  const names=cs.filter(c=>grpOf(c)===R.group).map(c=>CIPN.get(c)||c).sort(); if(!names.length)return "";
-  return `<span class="tcfield">${esc(T.tipGroup(R.group,names.join("; ")))}</span>`; };
+const rkTipField=d=>{ const R=S.rank,F=R.fields||[]; if(!F.length&&!R.group)return ""; const cs=PROGBYSCHOOL.get(d.UNITID)||[];
+  /* just the matching fields, one bullet each (2026-12-08): the ticked fields this school has, or its programs in the chosen group */
+  const names=F.length?F.filter(c=>cs.includes(c)).map(c=>CIPN.get(c)||c):cs.filter(c=>grpOf(c)===R.group).map(c=>CIPN.get(c)||c).sort();
+  return names.length?`<ul class="tcfl">${names.map(n=>`<li>${esc(n)}</li>`).join("")}</ul>`:""; };
 /* Under the ranked lines: how the "~" values were filled in (same state and type; all schools of the type if the state has too few) */
 const rkTipEstNote=it=>{ if(!it.est||!it.est.size)return ""; const d=it.d,h=new Set(it.est.values()),how=h.size>1?"mixed":[...h][0];
   return `<div class="tcf">${TEXT.figure.tipEstNote(d.Control,RK_STN[d.STABBR]||d.STABBR,how)}</div>`; };
@@ -988,11 +996,11 @@ function rkMapUpdate(){
   const svg=d3.select("#rkMap svg");
   svg.select("g.dots").selectAll("path").data(dat,o=>o.id).join("path").attr("transform",o=>{const q=rkSp([o.x,o.y]);return `translate(${q[0]},${q[1]})`}).attr("d",o=>rkMapSym.size(o.ins?26:12).type(RK_SHAPE[o.d.Control]||d3.symbolCircle)()).attr("fill",o=>o.ins?RK_DOT_COL:RK_DOT_OUT).attr("fill-opacity",o=>o.ins?.9:.8).attr("stroke","#fff").attr("stroke-width",o=>o.ins?.6:.4).sort((a,b)=>a.ins-b.ins);
   const hi=rkHi().filter(it=>R.pos.has(it.d.UNITID)),gh=svg.select("g.hi");
-  const hg=gh.selectAll("g.h").data(hi,it=>it.d.UNITID).join(e=>{const g=e.append("g").attr("class","h"); g.append("circle"); g.append("text"); return g});
+  const hg=gh.selectAll("g.h").data(hi,it=>it.d.UNITID).join(e=>{const g=e.append("g").attr("class","h"); g.append("circle"); g.append("text"); return g}).order();
   hg.attr("transform",it=>{const p=rkSp(R.pos.get(it.d.UNITID));return `translate(${p[0]},${p[1]})`});
   hg.select("circle").attr("r",8).style("fill",it=>R.pins.includes(it.d.UNITID)?rkPinCol(it.d.UNITID):"var(--dot)").attr("stroke","var(--panel)").attr("stroke-width",1.5);
   hg.select("text").attr("text-anchor","middle").attr("dy","0.35em").attr("font-size",hi.length>9?8:9).attr("font-weight",700).style("fill","var(--bg)").style("font-family","var(--mono)").text(it=>it.rank);
-  $("rkMapLg").innerHTML=`<span><svg width="11" height="11"><circle cx="5.5" cy="5.5" r="4" fill="${RK_DOT_COL}" stroke="#fff"/></svg> ${TEXT.map.dotsTitle}</span>`+(R.geoBox?`<span><svg width="9" height="9"><circle cx="4.5" cy="4.5" r="3" fill="${RK_DOT_OUT}"/></svg> ${TEXT.map.dotsOut}</span>`:"");
+  $("rkMapLg").innerHTML=""+   /* legend entries "Ranked school" and "Your top 15" removed (2026-12-08); only "outside your box" shows while a box is drawn */(R.geoBox?`<span><svg width="9" height="9"><circle cx="4.5" cy="4.5" r="3" fill="${RK_DOT_OUT}"/></svg> ${TEXT.map.dotsOut}</span>`:"");
   R.popN=pop.length; $("rkMapNote").textContent=R.geoBox?TEXT.map.boxNote(R.items.length,pop.length):(R.zoom.k>1.001?TEXT.map.hintZoom:TEXT.map.hint);
   $("rkGeoClear").style.display=R.geoBox?null:"none"; rkMapRings();
 }
