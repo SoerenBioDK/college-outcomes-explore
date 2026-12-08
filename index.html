@@ -81,6 +81,12 @@ button.info:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #rkMapNote{margin:6px 0}
 /* field of study: a scrollable list of tick boxes (several fields allowed) and the chosen fields as small tags */
 .fl{max-height:150px;overflow-y:auto;border:1px solid var(--line);border-radius:4px;padding:3px 6px;background:var(--panel)}
+/* the field menu: a button that looks like the other menus and opens the tick list (closes on a click outside or Esc) */
+.fdd{position:relative;max-width:260px}
+.fbtn{width:100%;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:24px;position:relative;cursor:pointer}
+.fbtn::after{content:"";position:absolute;right:9px;top:50%;margin-top:-2px;border:4px solid transparent;border-top:5px solid var(--muted)}
+.fpop{position:absolute;left:0;top:calc(100% + 2px);width:min(320px,calc(100vw - 32px));z-index:30;background:var(--panel);border:1px solid var(--line);border-radius:4px;box-shadow:0 4px 14px rgba(0,0,0,.18);padding:2px}
+.fpop .fl{max-height:260px;border:0}
 .fl label{display:flex;gap:6px;align-items:flex-start;padding:2px 0;font-size:12px;color:var(--fg);cursor:pointer;line-height:1.3}
 .fl label input{margin:2px 0 0;flex:none}
 .fl label span.n{color:var(--muted)}
@@ -132,6 +138,7 @@ button.info:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
    appeared and disappeared while a map box was dragged (the page height changes with the ranking), the map changed width,
    was redrawn mid-drag and the box was lost. */
 html{overflow-y:scroll;scrollbar-gutter:stable}
+@media (min-width:1001px){ #gridRank > .rkmain{position:sticky;top:8px;align-self:start} }
 /* the legend sits BELOW the map: text that changes during a drag must not move the map under the mouse */
 #rkMapBox{padding-top:30px}
 #rkMapLg{margin:6px 0 0;min-height:16px}
@@ -204,27 +211,6 @@ svg text{fill:var(--fg)}
       <p class="sub" id="rkHomeNote"></p>
     </section>
 
-    <section class="panel crit" aria-label="Filters">
-      <h3 id="tR" data-text="filters.title"></h3><p class="cnt" id="sR"></p>
-      <div class="field"><label for="rkGroup" data-text="filters.group"></label><select id="rkGroup"></select></div>
-      <div class="field"><span class="lab" data-text="filters.field"></span><div id="rkFieldList" class="fl" role="group" aria-label="Fields of study"></div><div id="rkFieldChips" class="chips"></div></div>
-      <div class="fpair">
-        <div class="field"><label for="rkType" data-text="filters.type"></label><select id="rkType"></select></div>
-        <div class="field"><label for="rkQ" data-text="filters.search"></label><input type="text" id="rkQ" data-text-placeholder="filters.searchPlaceholder" autocomplete="off"></div>
-      </div>
-      <div class="field"><span class="lab" data-text="filters.hardTitle"></span>
-        <div id="rkFilters"></div>
-        <select id="rkFAdd" aria-label="Add a filter"></select>
-      </div>
-      <div class="rkctl"><button type="button" id="rkClear" data-text="filters.clear"></button></div>
-    </section>
-
-    <section class="panel crit" aria-label="Importance of each variable">
-      <h3 id="tW" data-text="weights.title"></h3><p class="sub" style="margin:0" data-text="weights.hint"></p>
-      <div id="rkW"></div>
-      <div class="rkctl"><select id="rkAdd" aria-label="Add a variable"></select><button type="button" id="rkReset" data-text="weights.equal"></button></div>
-    </section>
-
     <section class="panel" aria-label="Map">
       <h3 id="tRM" data-text="map.title"></h3>
       <div class="fpair">
@@ -236,6 +222,27 @@ svg text{fill:var(--fg)}
         <div id="rkMap"></div><div class="legend" id="rkMapLg"></div><p class="sub" id="rkMapNote"></p>
         <button type="button" id="rkGeoClear" data-text="map.clearBox"></button>
       </div>
+    </section>
+
+    <section class="panel crit" aria-label="Importance of each variable">
+      <h3 id="tW" data-text="weights.title"></h3><p class="sub" style="margin:0" data-text="weights.hint"></p>
+      <div id="rkW"></div>
+      <div class="rkctl"><select id="rkAdd" aria-label="Add a variable"></select><button type="button" id="rkReset" data-text="weights.equal"></button></div>
+    </section>
+
+    <section class="panel crit" aria-label="Filters">
+      <h3 id="tR" data-text="filters.title"></h3><p class="cnt" id="sR"></p>
+      <div class="field"><label for="rkGroup" data-text="filters.group"></label><select id="rkGroup"></select></div>
+      <div class="field"><span class="lab" id="rkFieldLab" data-text="filters.field"></span><div class="fdd"><button type="button" id="rkFieldBtn" class="fbtn" aria-haspopup="true" aria-expanded="false" aria-labelledby="rkFieldLab rkFieldBtn"></button><div class="fpop" id="rkFieldPop" hidden><div id="rkFieldList" class="fl" role="group" aria-label="Fields of study"></div></div></div><div id="rkFieldChips" class="chips"></div></div>
+      <div class="fpair">
+        <div class="field"><label for="rkType" data-text="filters.type"></label><select id="rkType"></select></div>
+        <div class="field"><label for="rkQ" data-text="filters.search"></label><input type="text" id="rkQ" data-text-placeholder="filters.searchPlaceholder" autocomplete="off"></div>
+      </div>
+      <div class="field"><span class="lab" data-text="filters.hardTitle"></span>
+        <div id="rkFilters"></div>
+        <select id="rkFAdd" aria-label="Add a filter"></select>
+      </div>
+      <div class="rkctl"><button type="button" id="rkClear" data-text="filters.clear"></button></div>
     </section>
   </div>
 
@@ -351,6 +358,7 @@ const TEXT = {
     groupAny: "Any group",
     fieldAny: "Any field",
     fieldAll: "All fields in this group",
+    fieldsN: n => `${n} fields`,
     fieldsChosen: "Any of:", fieldsClear: "clear", fieldRemove: name => `Remove ${name}`,
     fieldOther: "Other",
     hardTitle: "Filters",                                           // heading above the list of filters
@@ -714,7 +722,7 @@ function rkWeightsUI(){ const R=S.rank,host=$("rkW"),sig=R.cols.map(c=>c.k).join
     row.innerHTML=`<label for="w_${c.k}" title="${esc(RKA.get(c.k).long)}">${nm}</label><input type="range" id="w_${c.k}" min="0" max="10" step="1"  aria-label="Importance of ${nm}, 0 to 10"><output></output><button type="button" class="x" aria-label="Remove ${nm}">✕</button>`; host.appendChild(row);
     row.querySelector("input").addEventListener("input",e=>{ c.imp=+e.target.value; rkUpdate(true,{animate:true,light:true}); }); row.querySelector("button").addEventListener("click",()=>rkRemove(c.k)); }); }
   R.cols.forEach(c=>{ const row=host.querySelector(`[data-k="${c.k}"]`); if(!row)return; const inp=row.querySelector("input"); if(+inp.value!==c.imp)inp.value=c.imp; row.querySelector("output").textContent=c.imp; row.querySelector("button").style.display=R.cols.length<2?"none":""; }); }
-function rkUpdate(header,o){ o=o||{}; S.rank.animate=!!o.animate; rkCompute(o.track!==false); rkWeightsUI(); rkFiltersUI(); if(header)renderRankHeader(); renderRankBody(); rkCount(); rkLinked(!!o.light); }
+function rkUpdate(header,o){ o=o||{}; S.rank.animate=!!o.animate; rkCompute(o.track!==false); rkWeightsUI(); rkFiltersUI(); if(header)renderRankHeader(); renderRankBody(); rkCount(); rkLinked(!!o.light); rkStick(); }
 function rkLinked(light){ rkMapUpdate(); rkPinUI(); rkFigStyle(); }
 function rkCount(){ const R=S.rank,n=R.items.length,f=Object.keys(R.ranges).length+(R.type!=="All")+(R.q.trim()?1:0)+(R.geoBox?1:0)+(R.fieldSet?1:0)+(R.region?1:0)+(R.state?1:0);
   $("sR").textContent=TEXT.filters.count(n); $("sR").title=TEXT.filters.countTip(n,rows.length,R.cols.length); }
@@ -783,7 +791,7 @@ function renderRankBody(){
   cg.select("rect.band").attr("width",L.tw+8); cg.select("text.tag").attr("x",L.tw+10); cg.select("rect.trk").attr("width",L.tw);
   cg.select("text.val").text(o=>{const k=R.fig[o.j].k,x=o.it.v[k]; return x==null?TEXT.figure.noData:(o.it.est.has(k)?"~":"")+rkFmt(k,x)}).attr("x",0);
   cg.select("rect.bar").attr("fill","var(--gry2)").attr("width",o=>{const c=R.fig[o.j],s=rkStat(c.k); return o.it.v[c.k]==null?0:Math.max(1.5,rkFrac(c.k,o.it.v[c.k])*L.tw)});
-  cg.on("mousemove",(e,o)=>{ rkHover(o.id); const c=R.fig[o.j],it=o.it,d=it.d; let h=rkTip(it),nm=esc(RKA.get(c.k).short),x=it.v[c.k],ex=it.est.has(c.k)?TEXT.figure.tipCellEst(nm,rkFmt(c.k,x),d.Control,RK_STN[d.STABBR]||d.STABBR,it.est.get(c.k)):x==null?TEXT.figure.tipCellNone(nm):TEXT.figure.tipCell(nm,rkFmt(c.k,x),c.dir>0?TEXT.figure.best.high:TEXT.figure.best.low); h=h.replace('<br><span class="tiph">',`<br>${ex}<br><span class="tiph">`); showTip(e,h)}).on("mouseleave",()=>{hideTip();rkHover(null)}).on("click",(e,o)=>rkPin(o.id));
+  cg.on("mousemove",(e,o)=>{ rkHover(o.id); hideTip(); }).on("mouseleave",()=>{hideTip();rkHover(null)}).on("click",(e,o)=>rkPin(o.id));   /* no hover card inside the variable columns (2026-12-08); the row is still highlighted and can be pinned */
   const mg=svg.select("g.med"); mg.selectAll("*").remove();
   if(RK_SHOW_MEDIAN)R.fig.forEach((c,j)=>{ const s=rkStat(c.k),med=d3.median(R.items,it=>it.d[c.k]); if(med==null)return; const x=L.x0(j)+rkFrac(c.k,med)*L.tw;
     mg.append("line").attr("x1",x).attr("x2",x).attr("y1",0).attr("y2",H-4).attr("stroke","var(--muted)").attr("stroke-dasharray","3 3").attr("stroke-opacity",.6).style("pointer-events","none").append("title").text(TEXT.figure.medianTip(R.items.length,rkFmt(c.k,med))); });
@@ -798,7 +806,7 @@ function renderRankBody(){
   const ch=rg.select("text.chg").interrupt().attr("x",2).attr("y",18).text("") /* rank-change arrows removed (2026-12-07) */.style("fill",it=>dOf(it)>0?"var(--up)":"var(--dn)").attr("fill-opacity",it=>Math.min(1,.5+Math.abs(dOf(it))/25)*fade);
   if(live&&!reduced&&fade>0)ch.transition().duration(Math.max(0,3400-age)).ease(d3.easeLinear).attr("fill-opacity",0);
   rg.select("text.nmx").attr("x",L.nameX).attr("y",18).text(it=>{const m=Math.floor(L.nameW/6.6),t=rkLabel(it.d);return t.length>m?t.slice(0,m-1)+"…":t});
-  rg.on("mousemove",function(e,it){ rkHover(it.d.UNITID); showTip(e,rkTip(it)); })
+  rg.on("mousemove",function(e,it){ rkHover(it.d.UNITID); showTip(e,rkTip(it)); rkTipByRow(this); })
     .on("mouseleave",()=>{hideTip();rkHover(null)}).on("click",(e,it)=>rkPin(it.d.UNITID));
   const sp=svg.select("g.sep"); sp.selectAll("*").remove(); if(extra.length){ const y=top.length*RH; sp.append("line").attr("x1",4).attr("x2",L.LW-4).attr("y1",y).attr("y2",y).attr("stroke","var(--muted)").attr("stroke-dasharray","2 3"); }
   rkFigStyle();
@@ -907,6 +915,14 @@ function rkTipAvoidLens(e){ const ov=document.getElementById("rkLensSvg"),t=docu
   const c=[[e.clientX+14,e.clientY+14],[L.right+8,cl(e.clientY-h/2,4,H-h-4)],[e.clientX-w-14,cl(e.clientY-h/2,4,H-h-4)],[L.left-w-8,cl(e.clientY-h/2,4,H-h-4)],[e.clientX+14,cl(L.bottom+8,4,H-h-4)]];
   for(const [cx,cy] of c){ if(fits(cx,cy)&&!hit(cx,cy)){ x=cx; y=cy; break; } }
   t.style.left=x+"px"; t.style.top=y+"px"; }
+/* hover card of a ranking row: placed BELOW the row for rows in the upper half of the table and ABOVE it for rows in the
+   lower half, starting at the school name, so it covers other schools and never the hovered row itself */
+function rkTipByRow(el){ const t=document.getElementById("tip"),r=el.getBoundingClientRect(),f=document.getElementById("rkSvg").getBoundingClientRect(),w=t.offsetWidth,h=t.offsetHeight;
+  const below=(r.top+r.bottom)/2<(f.top+f.bottom)/2; let y=below?r.bottom+4:r.top-h-4;
+  if(below&&y+h>innerHeight-4)y=r.top-h-4; if(!below&&y<4)y=r.bottom+4; y=Math.max(4,Math.min(innerHeight-h-4,y));
+  let x=r.left+40; x=Math.max(4,Math.min(innerWidth-w-4,x)); t.style.left=x+"px"; t.style.top=y+"px"; }
+function rkStick(){ const m=document.querySelector("#gridRank > .rkmain"); if(!m)return; const h=m.offsetHeight; m.style.top=(h+16>innerHeight?innerHeight-h-8:8)+"px"; }
+window.addEventListener("resize",()=>rkStick());
 function rkLensSet(on){ const R=S.rank; R.lensOn=on; const b=$("rkMapLens"); b.setAttribute("aria-pressed",on?"true":"false"); b.title=on?TEXT.map.lensOn:TEXT.map.lensOff; b.setAttribute("aria-label",b.title); rkLensDraw(on?R.lensC:null); }
 /* zoom helpers: dots and the box are stored in "base" pixels (the unzoomed map); the screen position is base*k + offset */
 const rkSp=p=>{const z=S.rank.zoom; return [p[0]*z.k+z.x,p[1]*z.k+z.y]};
@@ -985,6 +1001,7 @@ function rkFillField(){ const R=S.rank,g=$("rkGroup"),box=$("rkFieldList"),ch=$(
   /* menu: the broad field groups (our own grouping of the two-digit CIP codes); it also narrows the tick list below */
   g.innerHTML=""; add(g,"",TEXT.filters.groupAny); GROUPS.forEach(([n])=>{ if(FIELDOPTS.some(o=>o.grp===n)) add(g,n,n); }); g.value=R.group||"";
   /* tick list: the single fields (four-digit CIP codes) of the chosen group, or all fields when no group is chosen */
+  const F=R.fields, btn=$("rkFieldBtn"); btn.textContent=F.length>1?TEXT.filters.fieldsN(F.length):F.length?(CIPN.get(F[0])||F[0]):(R.group?TEXT.filters.fieldAll:TEXT.filters.fieldAny); btn.title=F.length?F.map(c=>CIPN.get(c)||c).join("; "):"";
   const sel=new Set(R.fields), opts=FIELDOPTS.filter(o=>!R.group||o.grp===R.group).sort((a,b)=>a.label.localeCompare(b.label));
   box.innerHTML=opts.map(o=>{ const m=o.label.match(/^(.*) \((\d+) schools\)$/), nm=m?m[1]:o.label, n=m?m[2]:"";
     return `<label><input type="checkbox" value="${o.c}"${sel.has(o.c)?" checked":""}><span>${esc(nm)} <span class="n">(${n})</span></span></label>`; }).join("");
@@ -1025,6 +1042,10 @@ function rkFillState(){ const R=S.rank,s=$("rkState"); s.innerHTML=""; const add
 function rkSetup(){
   fillSelect("rkType",[["All",TEXT.filters.typeAll],["Public","Public"],["Private nonprofit","Private nonprofit"],["Private for-profit","Private for-profit"]],"All",v=>{S.rank.type=v; rkUpdate(false,{track:false})});
   rkFillField(); $("rkGroup").addEventListener("change",e=>{const R=S.rank; R.group=e.target.value; R.field=""; /* ticked fields are kept */ rkApplyField(); rkFillField(); rkUpdate(true,{track:false}); rkSyncControls();});
+  const fpop=$("rkFieldPop"),fbtn=$("rkFieldBtn"),fOpen=o=>{ fpop.hidden=!o; fbtn.setAttribute("aria-expanded",o?"true":"false"); };
+  fbtn.addEventListener("click",e=>{ e.stopPropagation(); fOpen(fpop.hidden); });
+  document.addEventListener("click",e=>{ if(!fpop.hidden&&!e.target.closest(".fdd"))fOpen(false); });
+  document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&!fpop.hidden){ fOpen(false); fbtn.focus(); } });
   const rkFieldsChanged=()=>{ rkApplyField(); rkFillField(); rkUpdate(true,{track:false}); rkSyncControls(); };
   $("rkFieldList").addEventListener("change",e=>{ const R=S.rank,c=e.target.value; if(!c)return; const k=$("rkFieldList").scrollTop;
     R.fields=e.target.checked?[...new Set([...(R.fields||[]),c])]:(R.fields||[]).filter(x=>x!==c); rkFieldsChanged(); $("rkFieldList").scrollTop=k; });
