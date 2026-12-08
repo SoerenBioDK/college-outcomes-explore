@@ -418,13 +418,11 @@ const TEXT = {
     stateAll: "All states",
     statesN: n => `${n} states`,
     stateAllInRegion: "All states in this region",
-    hint: "",   /* hint under the map removed (2026-12-08) */
+    hint: "Shift + drag: draw a box to rank only schools inside it",   /* always shown under the map (2026-12-08) */
     dotsTitle: "Ranked school (shape = type)", dotsOut: "outside your box",
     dotsTop: "Your top 15 (number = rank; pinned in colour)",
     lensOn: "Magnifier on: click to turn it off", lensOff: "Magnifier off: click to turn it on",
-    boxNote: (inside, all) => `${inside.toLocaleString("en-US")} of ${all.toLocaleString("en-US")} schools inside your box are ranked.`,
     clearBox: "Clear map selection",
-    hintZoom: "",
     zoomIn: "Zoom in", zoomOut: "Zoom out", zoomReset: "Reset the map: whole map, no box, all regions and states",
     expand: "Make the map bigger", collapse: "Close the big map (Esc)"
   },
@@ -448,9 +446,9 @@ const TEXT = {
     tipGroup: (group, names) => `In ${group}: ${names}`,
     headRank: "Rank",
     headConf: "Conf.",
-    legendConf: "Conf. = share of your weights that rests on real (not imputed) values",
+    legendConf: "Conf. = share of your weights that rests on real (not estimated) values",
     tipConf: (pct, n, imp) => imp === 0 ? `Data confidence: 100% (all ${n} values real)`
-      : `Data confidence: ${pct}% (${imp} of ${n} values imputed, ${100 - pct}% of your weights)`,
+      : `Data confidence: ${pct}% (${imp} of ${n} values estimated, ${100 - pct}% of your weights)`,
     headSchool: "School",
     // header above each variable column (right half)
     highBest: "↑ high = best",
@@ -460,13 +458,13 @@ const TEXT = {
     // hover text on a school
     noData: "no data",
     legendEst: "no data, estimated value",
-    tipEst: " (imputed)",
-    tipVarEst: (name, pct) => `${name}: <b>~${pct}%</b> <i>(imputed)</i>`,
+    tipEst: " (estimated)",
+    tipVarEst: (name, pct) => `${name}: <b>~${pct}%</b> <i>(estimated)</i>`,
     tipEstNote: (type, state, how) => how === "type"
-      ? `Imputed: no data, so the median of ${type.toLowerCase()} schools is used (${state} has too few for a state median)`
+      ? `Estimated: no data, so the median of ${type.toLowerCase()} schools is used (${state} has too few for a state median)`
       : how === "mixed"
-      ? `Imputed: no data, so the median of ${type.toLowerCase()} schools in ${state} is used (all ${type.toLowerCase()} schools where ${state} has too few)`
-      : `Imputed: no data, so the median of ${type.toLowerCase()} schools in ${state} is used`,
+      ? `Estimated: no data, so the median of ${type.toLowerCase()} schools in ${state} is used (all ${type.toLowerCase()} schools where ${state} has too few)`
+      : `Estimated: no data, so the median of ${type.toLowerCase()} schools in ${state} is used`,
     tipVarNone: name => `${name}: no data`,
     tipCellNone: name => `<b>${name}</b>: no data`,
     tipCellEst: (name, value, type, state, how) => how === "state"
@@ -498,7 +496,7 @@ const TEXT = {
       "How much does each of these matter to you? 10 means a lot, 0 means not at all. Other variables can be added.",
 
     map:
-      "Each symbol is a school. Drag a box on the map to rank only the schools inside it.",
+      "Each symbol is a school. Hold Shift and drag a box on the map to rank only the schools inside it.",
 
     figure:
       "Your 15 best matches, best at the top. The score (0\u2013100) adds up how well a school does on each variable, weighted by your sliders.\n\n" +
@@ -698,10 +696,10 @@ function rkCompute(track){
 function rkApplyField(){ const R=S.rank; R.fields=R.fields||[];
   if(R.fields.length){ R.fieldSet=new Set(R.fields.flatMap(c=>(PROGBYFIELD.get(c)||[]).map(g=>g.u))); return; }
   if(!R.group){R.fieldSet=null;return} const b=findBase("",R.group); R.fieldSet=new Set(b.map(d=>d.UNITID)); }
-/* schools marked with a numbered circle on the map: ALL rows of the ranking (top 15 + pinned schools below them), always (2026-12-08).
-   Unpinned = black, pinned = their pin colour; pinned are drawn last (on top), and better ranks above worse ones. */
-const rkHi=()=>{const R=S.rank,top=R.items.slice(0,R.nrows),ex=R.items.filter(it=>R.pins.includes(it.d.UNITID)&&!top.includes(it)),pin=it=>R.pins.includes(it.d.UNITID)?1:0;
-  return [...top,...ex].sort((a,b)=>(pin(a)-pin(b))||(b.rank-a.rank));};
+/* schools marked with a numbered circle on the map: ONLY the pinned schools, in their pin colour (2026-12-08; before, the whole
+   top 15 also had black circles). Any other school gets its circle only while it is hovered (in the table or on the map),
+   shown in the colour it would get as a pin. Better ranks are drawn above worse ones. */
+const rkHi=()=>{const R=S.rank; return R.items.filter(it=>R.pins.includes(it.d.UNITID)).sort((a,b)=>b.rank-a.rank);};
 function rkSetWeights(ws){ const t=d3.sum(ws); S.rank.cols.forEach((c,i)=>c.w=ws[i]/t); }
 function rkLines(t,m){ if(m<4)return[]; const cut=s=>s.length>m?s.slice(0,m-1)+"…":s; if(t.length<=m)return[t]; const w=t.split(" "); let a=w[0],i=1; while(i<w.length&&(a+" "+w[i]).length<=m){a+=" "+w[i];i++} const b=w.slice(i).join(" "); return [cut(a),b?cut(b):""]; }
 function rkLayout(){
@@ -901,16 +899,39 @@ const RK_MAP_LAND="#f0f0f0", RK_MAP_LINE="#bdbdbd", RK_MAP_EDGE="#969696", RK_MA
 /* hover/click reach: a school reacts when the mouse is within this many screen pixels of it (was 9) */
 const RK_NEAR_PX=14; /* with the magnifier on, the reach is counted in real mouse pixels: the nearest school in the magnified view still wins */
 const RK_NEAR_LENS_PX=10;
-/* school names appear from this zoom on; each name gets a thin line to its school */
-const RK_NLAB_K=15;   /* names of ALL visible schools from 15x zoom (2026-12-08) */
+/* school name labels on the map were tried and dropped (2026-12-08): names show on hover */
+/* JITTER (2026-12-08): only when zoomed far in, schools whose symbols overlap on screen are pushed apart only until they no
+   longer overlap (they may touch; no extra space); a thin grey line runs from each moved symbol back to its true location. It fades in between
+   40x and 60x zoom (starting at 15x pushed New York's schools far from their true places), so at normal zoom every school is drawn exactly where it is. */
+const RK_JIT_K0=40, RK_JIT_K1=60, RK_JIT_MAXN=400;
+function rkJitter(){ const R=S.rank,z=R.zoom,svg=d3.select("#rkMap svg"); R.jit=null; if(svg.empty()||!R.qtPts||z.k<RK_JIT_K0){ svg.select("g.jline").selectAll("line").remove(); return; }
+  const W=+svg.attr("width"),H=+svg.attr("height"),t=Math.min(1,(z.k-RK_JIT_K0)/(RK_JIT_K1-RK_JIT_K0)),hiIds=new Set(rkHi().map(it=>it.d.UNITID));
+  const n=R.qtPts.map(o=>{const q=rkSp([o.x,o.y]);return {o,x0:q[0],y0:q[1],x:q[0],y:q[1],r:hiIds.has(o.id)?9:(o.ins?3:2.2)}}).filter(p=>p.x0>-30&&p.x0<W+30&&p.y0>-30&&p.y0<H+30);
+  if(n.length>RK_JIT_MAXN){ svg.select("g.jline").selectAll("line").remove(); return; }
+  n.sort((a,b)=>a.o.id-b.o.id); n.forEach((p,i)=>{ const a=i*2.39996; p.x+=Math.cos(a)*.01; p.y+=Math.sin(a)*.01; });   /* schools at the very same spot: a fixed tiny nudge decides the direction (same result every time) */
+  for(let it=0;it<40;it++){ let moved=false;
+    for(let i=0;i<n.length;i++)for(let j=i+1;j<n.length;j++){ const a=n[i],b=n[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),m=a.r+b.r;   /* touching, no gap (2026-12-08) */
+      if(d<m&&d>0){ const k=(m-d)/d/2; a.x-=dx*k; a.y-=dy*k; b.x+=dx*k; b.y+=dy*k; moved=true; } }
+    if(!moved)break; }
+  R.jit=new Map(); const lines=[];
+  for(const p of n){ const dx=(p.x-p.x0)*t,dy=(p.y-p.y0)*t; if(Math.abs(dx)+Math.abs(dy)<.05)continue; R.jit.set(p.o.id,[dx,dy]); if(Math.hypot(dx,dy)>2)lines.push({id:p.o.id,x1:p.x0,y1:p.y0,x2:p.x0+dx,y2:p.y0+dy}); }
+  svg.select("g.jline").selectAll("line").data(lines,l=>l.id).join("line").attr("x1",l=>l.x1).attr("y1",l=>l.y1).attr("x2",l=>l.x2).attr("y2",l=>l.y2).attr("stroke",RK_MAP_EDGE).attr("stroke-width",.8); }
+/* screen position of a school, including its jitter */
+const rkSpJ=(id,b)=>{ const q=rkSp(b),j=S.rank.jit&&S.rank.jit.get(id); return j?[q[0]+j[0],q[1]+j[1]]:q; };
 /* state names appear when zooming in: fade in between zoom 1.8x and 2.6x; a state shows its full name if it fits, else its two-letter code, else nothing */
 const RK_LAB_K0=1.8, RK_LAB_K1=2.6, RK_LAB_CH=8.4;   /* estimated width of one letter of a state name (12 px, spaced capitals), used to check that the name fits */
 /* Hover: no ring. The hovered school's dot is drawn bigger with a white outline; a numbered (top/pinned) circle grows a little. */
 function rkMapRings(){ const R=S.rank; if(!R.pos||!R.mapW)return; const svg=d3.select("#rkMap svg"); if(svg.empty())return;
   const id=R.hov, p=id!=null?R.pos.get(id):null, hs=svg.select("g.hi").selectAll("g.h"), inHi=!hs.filter(it=>it.d.UNITID===id).empty();
   hs.select("circle").attr("r",it=>it.d.UNITID===id?10.5:8).style("fill",it=>R.pins.includes(it.d.UNITID)?rkPinCol(it.d.UNITID):it.d.UNITID===id?rkNextCol():"var(--dot)");   /* hovered: the colour it has or would get as a pin (2026-12-08) */
-  const d=p&&!inHi?R.byId.get(id):null, h=svg.select("path.hovdot");
-  if(!d){ h.style("display","none"); } else { const q=rkSp(p); h.style("display",null).attr("transform",`translate(${q[0]},${q[1]})`).attr("d",rkMapSym.size(110).type(RK_SHAPE[d.Control]||d3.symbolCircle)()).style("fill",R.pins.includes(id)?rkPinCol(id):rkNextCol()).attr("stroke","#fff").attr("stroke-width",1.6); }
+  /* a hovered ranked school that is not pinned: a numbered circle in the colour it would get as a pin (as before 2026-12-08) */
+  const hit=p&&!inHi?R.items.find(x=>x.d.UNITID===id):null, hh=svg.select("g.hovhi");
+  if(!hit){ hh.style("display","none"); } else { const q=rkSpJ(id,p); hh.style("display",null).attr("transform",`translate(${q[0]},${q[1]})`);
+    hh.select("circle").attr("r",10.5).style("fill",rkNextCol()).attr("stroke","var(--panel)").attr("stroke-width",1.5);
+    hh.select("text").attr("text-anchor","middle").attr("dy","0.35em").attr("font-size",9).attr("font-weight",700).style("fill","var(--bg)").style("font-family","var(--mono)").text(hit.rank); }
+  /* a hovered school outside a drawn box (not ranked): a bigger symbol in that colour */
+  const d=p&&!inHi&&!hit?R.byId.get(id):null, h=svg.select("path.hovdot");
+  if(!d){ h.style("display","none"); } else { const q=rkSpJ(id,p); h.style("display",null).attr("transform",`translate(${q[0]},${q[1]})`).attr("d",rkMapSym.size(110).type(RK_SHAPE[d.Control]||d3.symbolCircle)()).style("fill",R.pins.includes(id)?rkPinCol(id):rkNextCol()).attr("stroke","#fff").attr("stroke-width",1.6); }
   rkLensDraw(R.lensC); }
 /* MAGNIFIER (loupe), version 2 (2026-12-07):
    - shown NEXT TO the cursor (up and to the right; flipped near the window edge), so the map under the mouse stays visible;
@@ -919,7 +940,7 @@ function rkMapRings(){ const R=S.rank; if(!R.pos||!R.mapW)return; const svg=d3.s
      school with a thin line back to its true location. So schools at the same spot (e.g. campuses at one address) can be seen
      and picked one by one: moving the mouse 1 px on the map moves 4 px in the magnifier.
    - hover and click pick the school nearest to the cursor in this spread-out picture. Hidden while a box is dragged. */
-const RK_ZOOM_MAX=50;   /* deepest map zoom (was 12 until 2026-12-07); school symbols keep their size on screen */
+const RK_ZOOM_MAX=200;   /* deepest map zoom (12 until 2026-12-07, 50 until 2026-12-08); school symbols keep their size on screen */
 const RK_LENS_SPREAD=false;   /* pushing overlapping schools apart in the magnifier: OFF (2026-12-07); true = on again */
 const RK_LENS_M=4, rkLensR=()=>S.rank.big?70:Math.max(32,Math.min(60,Math.round(S.rank.mapW*.13)));   /* radius: about 43 px on the small map, 70 px on the big one */
 function rkLensLayout(){ const R=S.rank,K=R.zoom.k*RK_LENS_M,key=K.toFixed(4)+"|"+R.qtStamp;
@@ -958,11 +979,12 @@ function rkLensDraw(c){ const R=S.rank,ov=d3.select("#rkLensSvg"),svgN=document.
   near.sort((a,b2)=>(a.o.ins-b2.o.ins)||((a.o.id===R.hov)-(b2.o.id===R.hov)));
   ov.select("g.ll").selectAll("line").data(near.filter(n=>Math.hypot(n.x-n.x0,n.y-n.y0)*K>2.5),n=>n.o.id).join("line")
     .attr("x1",n=>P(n.x0,n.y0)[0]).attr("y1",n=>P(n.x0,n.y0)[1]).attr("x2",n=>P(n.x,n.y)[0]).attr("y2",n=>P(n.x,n.y)[1]).attr("stroke","#969696").attr("stroke-width",.7);
-  ov.select("g.ld").selectAll("path").data(near,n=>n.o.id).join("path").attr("transform",n=>{const q=P(n.x,n.y);return `translate(${q[0]},${q[1]})`})
+  const PJ=n=>{ const q=P(n.x,n.y),j=R.jit&&R.jit.get(n.o.id); return j?[q[0]+j[0]*m,q[1]+j[1]*m]:q; };
+  ov.select("g.ld").selectAll("path").data(near,n=>n.o.id).join("path").attr("transform",n=>{const q=PJ(n);return `translate(${q[0]},${q[1]})`})
     .attr("d",n=>rkMapSym.size(n.o.id===R.hov?170:(n.o.ins?70:30)).type(RK_SHAPE[n.o.d.Control]||d3.symbolCircle)()).attr("fill",n=>n.o.ins?RK_DOT_COL:RK_DOT_OUT).style("fill",n=>n.o.id===R.hov?(R.pins.includes(n.o.id)?rkPinCol(n.o.id):rkNextCol()):null).attr("stroke","#fff").attr("stroke-width",n=>n.o.id===R.hov?1.8:.9);
   const hi=rkHi().map(it=>[it,lay.byId.get(it.d.UNITID)]).filter(([it,n])=>n&&Math.abs(n.x-b[0])<=rb&&Math.abs(n.y-b[1])<=rb);
   const hg=ov.select("g.lh").selectAll("g.h").data(hi,h=>h[0].d.UNITID).join(e=>{const q=e.append("g").attr("class","h"); q.append("circle"); q.append("text"); return q});
-  hg.attr("transform",([it,n])=>{const q=P(n.x,n.y);return `translate(${q[0]},${q[1]})`});
+  hg.attr("transform",([it,n])=>{const q=PJ(n);return `translate(${q[0]},${q[1]})`});
   hg.select("circle").attr("r",([it])=>it.d.UNITID===R.hov?11:9).style("fill",([it])=>R.pins.includes(it.d.UNITID)?rkPinCol(it.d.UNITID):it.d.UNITID===R.hov?rkNextCol():"var(--dot)").attr("stroke","#fff").attr("stroke-width",1.5);
   hg.select("text").attr("text-anchor","middle").attr("dy","0.35em").attr("font-size",9).attr("font-weight",700).style("fill","var(--bg)").style("font-family","var(--mono)").text(([it])=>it.rank); }
 /* the hover card must not cover the magnifier: if it does, try below the cursor, then right of the magnifier, then left of the cursor */
@@ -993,51 +1015,23 @@ function rkBoxScreen(){ const b=S.rank.geoBox; if(!b)return null; const a=rkSp(b
 function rkMapPlace(){ const R=S.rank,z=R.zoom,svg=d3.select("#rkMap svg"); if(svg.empty())return;
   svg.select("g.world").attr("transform",`translate(${z.x},${z.y}) scale(${z.k})`).selectAll("path").attr("stroke-width",.8/z.k);
   svg.select("g.edge").attr("transform",`translate(${z.x},${z.y}) scale(${z.k})`).selectAll("path").attr("stroke-width",RK_MAP_EDGE_W/z.k);
-  rkMapLabels(); rkMapNames();
-  svg.select("g.dots").selectAll("path").attr("transform",o=>{const q=rkSp([o.x,o.y]);return `translate(${q[0]},${q[1]})`});
-  svg.select("g.hi").selectAll("g.h").attr("transform",it=>{const q=rkSp(R.pos.get(it.d.UNITID));return `translate(${q[0]},${q[1]})`});
+  rkMapLabels();
+  rkJitter();
+  svg.select("g.dots").selectAll("path").attr("transform",o=>{const q=rkSpJ(o.id,[o.x,o.y]);return `translate(${q[0]},${q[1]})`});
+  svg.select("g.hi").selectAll("g.h").attr("transform",it=>{const q=rkSpJ(it.d.UNITID,R.pos.get(it.d.UNITID));return `translate(${q[0]},${q[1]})`});
   rkMapRings(); if(R.mapG&&R.brush){ const b=rkBoxScreen(); R.mapG.call(R.brush.move,b); }
-  $("rkMapNote").textContent=R.geoBox?TEXT.map.boxNote(R.items.length,R.popN||R.items.length):(z.k>1.001?TEXT.map.hintZoom:TEXT.map.hint); }
+  $("rkMapNote").textContent=TEXT.map.hint; }
 function rkMapLabels(){ const R=S.rank,z=R.zoom,svg=d3.select("#rkMap svg"); if(svg.empty()||!R.labs)return;
   const op=Math.max(0,Math.min(1,(z.k-RK_LAB_K0)/(RK_LAB_K1-RK_LAB_K0)));
   svg.select("g.slab").style("display",op>0?null:"none").selectAll("text").each(function(l){ const t=d3.select(this),w=l.w*z.k,h=l.h*z.k;
     const txt=(l.nm.length*RK_LAB_CH+8<w&&h>20)?l.nm:((l.ab.length*RK_LAB_CH+6<w&&h>18)?l.ab:"");
     const q=rkSp([l.x,l.y]); t.attr("x",q[0]).attr("y",q[1]).text(txt).style("opacity",op); }); }
-const rkNameCtx=document.createElement("canvas").getContext("2d");
-function rkMapNames(){ const R=S.rank,z=R.zoom,svg=d3.select("#rkMap svg"); if(svg.empty()||!R.qtPts)return;
-  const W=+svg.attr("width"),H=+svg.attr("height"),out=[];
-  if(z.k>=RK_NLAB_K){
-    rkNameCtx.font='400 9.5px "Public Sans",system-ui,sans-serif';
-    const rank=new Map(R.items.map(it=>[it.d.UNITID,it.rank])),pins=new Set(R.pins);
-    const vis=R.qtPts.map(o=>{const q=rkSp([o.x,o.y]);return {o,sx:q[0],sy:q[1]}}).filter(p=>p.sx>-2&&p.sx<W+2&&p.sy>-2&&p.sy<H+2);
-    /* obstacles: every visible school symbol (numbered circles are larger) */
-    const hiIds=new Set(rkHi().map(it=>it.d.UNITID)),obs=vis.map(p=>{const r=hiIds.has(p.o.id)?9:4;return [p.sx-r,p.sy-r,p.sx+r,p.sy+r]});
-    const placed=[],ov=(a,b)=>Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1]));
-    /* every visible school gets its name IF it fits (2026-12-08, option 1). Order: pinned, then by rank, then schools outside a drawn box.
-       Each name tries 16 directions at 4 distances and takes the first spot that covers no other name and no school symbol.
-       A name with no free spot is left out (the school still shows its name on hover); zooming in frees space for more names */
-    const cand=vis.sort((a,b)=>(pins.has(b.o.id)-pins.has(a.o.id))||(b.o.ins-a.o.ins)||((rank.get(a.o.id)||1e9)-(rank.get(b.o.id)||1e9)));
-    const dirs=d3.range(16).map(i=>{const a=i*Math.PI/8;return [Math.cos(a),Math.sin(a)]}).sort((a,b)=>Math.abs(a[1])-Math.abs(b[1]));
-    for(const p of cand){
-      let nm=p.o.d.INSTNM; if(nm.length>32)nm=nm.slice(0,30)+"\u2026";
-      const tw=rkNameCtx.measureText(nm).width,th=11; let best=null;
-      for(const dist of [16,26,38,52]){
-        for(const [dx,dy] of dirs){ const ax=p.sx+dx*dist,ay=p.sy+dy*dist*.8,side=dx>.3?1:dx<-.3?-1:0;
-          const x0=side>0?ax:side<0?ax-tw:ax-tw/2,y0=ay-th/2,r=[x0-2,y0-1,x0+tw+2,y0+th+1];
-          const outside=(r[0]<2||r[2]>W-2||r[1]<2||r[3]>H-2)?1e6:0;
-          let cost=outside+dist*.5; for(const q of placed)cost+=ov(q,r)*20; for(const q of obs)cost+=ov(q,r)*3;
-          if(!best||cost<best.cost)best={cost,d0:dist,p,nm,x:ax,y:ay,anchor:side>0?"start":side<0?"end":"middle",lx:side>0?x0-1:side<0?x0+tw+1:ax,ly:side===0?(dy<0?y0+th:y0):ay,r};
-          if(cost===dist*.5)break; }
-        if(best&&best.cost===dist*.5)break; }
-      if(best.cost>best.d0*.5)continue;   /* not free: it would cover a name or a school, or stick out of the map */ placed.push(best.r); out.push(best); } }
-  svg.select("g.nline").selectAll("line").data(out,l=>l.p.o.id).join("line").attr("x1",l=>l.p.sx).attr("y1",l=>l.p.sy).attr("x2",l=>l.lx).attr("y2",l=>l.ly)
-    .attr("stroke",RK_MAP_EDGE).attr("stroke-width",.8);
-  svg.select("g.nlab").selectAll("text").data(out,l=>l.p.o.id).join("text").attr("x",l=>l.x).attr("y",l=>l.y).attr("dy","0.35em").attr("text-anchor",l=>l.anchor).text(l=>l.nm)
-    .style("font-family","var(--sans)").style("font-size","9.5px").style("font-weight",400).style("fill",l=>l.p.o.ins?"#252525":RK_MAP_EDGE)
-    .style("stroke",RK_MAP_LAND).style("stroke-width",3).style("stroke-linejoin","round").style("paint-order","stroke"); }
 function rkMapBigSet(on){ const R=S.rank; if(R.big===on)return; R.big=on; $("rkMapBox").classList.toggle("mapbig",on); $("rkMapBig").innerHTML=on?"&times;":"&#x2922;"; $("rkMapBig").title=$("rkMapBig").ariaLabel=on?TEXT.map.collapse:TEXT.map.expand; rkMapUpdate(); }
 function rkMapClearBrush(){ const R=S.rank; if(R.mapG&&R.brush)R.mapG.call(R.brush.move,null); }
-function rkMapNear(ev){ const R=S.rank; if(!R.qt)return null; const [sx,sy]=d3.pointer(ev,d3.select("#rkMap svg").node()),[x,y]=rkBp([sx,sy]); if(R.lensOn&&!R.drag){ const n=rkLensLayout().qt.find(x,y,RK_NEAR_LENS_PX/R.zoom.k); return n?n.o:null; } return R.qt.find(x,y,RK_NEAR_PX/R.zoom.k); }
+function rkMapNear(ev){ const R=S.rank; if(!R.qt)return null; const [sx,sy]=d3.pointer(ev,d3.select("#rkMap svg").node()),[x,y]=rkBp([sx,sy]);
+  if(R.jit&&!R.drag){ const lim=R.lensOn?RK_NEAR_LENS_PX:RK_NEAR_PX,cand=R.qt.find(x,y,(lim+40)/R.zoom.k); if(!cand)return null; let best=null,bd=lim;   /* jitter moves a school at most a few symbol widths */
+    R.qt.visit((nd,x0,y0,x1,y1)=>{ const rr=(lim+40)/R.zoom.k; if(!nd.length){ let q=nd; do{ const o=q.data,p=rkSpJ(o.id,[o.x,o.y]),d=Math.hypot(p[0]-sx,p[1]-sy); if(d<=bd){bd=d;best=o;} }while((q=q.next)); } return x0>x+rr||x1<x-rr||y0>y+rr||y1<y-rr; });
+    return best; } if(R.lensOn&&!R.drag){ const n=rkLensLayout().qt.find(x,y,RK_NEAR_LENS_PX/R.zoom.k); return n?n.o:null; } return R.qt.find(x,y,RK_NEAR_PX/R.zoom.k); }
 function rkMapBuild(){
   if(S.rank.drag)return false;          /* never redraw the map while a box is being dragged (that broke the drag) */
   const R=S.rank,host=$("rkMap"),W=Math.max(260,Math.round(host.clientWidth)),H=R.big?Math.max(260,Math.min(Math.round(W*.62),window.innerHeight-130)):Math.round(W*.62);
@@ -1061,23 +1055,26 @@ function rkMapBuild(){
     .style("fill",RK_MAP_EDGE).style("stroke",RK_MAP_LAND).style("stroke-width",3).style("stroke-linejoin","round").style("paint-order","stroke").style("opacity",0);
   R.byId=new Map(rows.map(d=>[d.UNITID,d])); R.lensC=null;
   R.pos=new Map(); for(const d of rows){ if(d.LATITUDE==null||d.LONGITUDE==null)continue; const p=proj([d.LONGITUDE,d.LATITUDE]); if(p)R.pos.set(d.UNITID,p); }
-  svg.append("g").attr("class","nline").attr("aria-hidden","true").style("pointer-events","none");
+  svg.append("g").attr("class","jline").attr("aria-hidden","true").style("pointer-events","none");
   svg.append("g").attr("class","dots").style("pointer-events","none");
-  svg.append("g").attr("class","nlab").attr("aria-hidden","true").style("pointer-events","none");
-  /* box: plain drag when the whole map is shown; when zoomed in, plain drag moves the map and Shift+drag draws the box */
-  R.brush=d3.brush().on("start.flag",e=>{ if(e.sourceEvent){ R.drag=true; rkLensDraw(null); } }).extent([[0,0],[W,H]]).keyModifiers(false).filter(e=>!e.ctrlKey&&!e.button&&(e.shiftKey||R.zoom.k<=1.001)).on("brush end",e=>{ if(e.type==="end")R.drag=false; if(!e.sourceEvent)return; const s=e.selection,sb=s?[rkBp(s[0]),rkBp(s[1])]:null,pv=R.geoBox,same=!!(sb&&pv&&sb.flat().every((v,i)=>Math.abs(v-pv.flat()[i])<.5/R.zoom.k));
+  /* box: ALWAYS Shift+drag (2026-12-08); a plain drag moves the map when zoomed in, and a plain click picks a school */
+  R.brush=d3.brush().on("start.flag",e=>{ if(e.sourceEvent){ R.drag=true; rkLensDraw(null); } }).extent([[0,0],[W,H]]).keyModifiers(false).filter(e=>!e.ctrlKey&&!e.button&&e.shiftKey).on("brush end",e=>{ if(e.type==="end")R.drag=false; if(!e.sourceEvent)return; const s=e.selection,sb=s?[rkBp(s[0]),rkBp(s[1])]:null,pv=R.geoBox,same=!!(sb&&pv&&sb.flat().every((v,i)=>Math.abs(v-pv.flat()[i])<.5/R.zoom.k));
     if(e.type==="end"&&(!s||same)){ const o=rkMapNear(e.sourceEvent); if(o){ rkPin(o.d.UNITID); if(!s&&pv)R.mapG.call(R.brush.move,rkBoxScreen()); return; } if(same)return; }
     R.geoBox=sb; rkUpdate(false,{track:false}); });
   /* zoom: +/- buttons, Ctrl + wheel (plain wheel in the big map), drag to move when zoomed in, double-click is off */
   R.zoomB=d3.zoom().scaleExtent([1,RK_ZOOM_MAX]).extent([[0,0],[W,H]]).translateExtent([[0,0],[W,H]]).on("zoom",e=>{ R.zoom={k:e.transform.k,x:e.transform.x,y:e.transform.y}; rkMapPlace(); })
-    .filter(e=>e.type==="wheel"?(R.big||e.ctrlKey||e.metaKey):(e.type==="dblclick"?false:(!e.button&&!e.shiftKey&&!e.ctrlKey&&R.zoom.k>1.001)));
+    /* when zoomed in, a plain drag moves the map; a click (mouse moved less than 4 px) picks the nearest school, as on the unzoomed map (2026-12-08) */
+    .on("start.pick",e=>{ const s=e.sourceEvent; R.zp=(s&&s.type==="mousedown")?[s.clientX,s.clientY]:null; })
+    .on("end.pick",e=>{ const s=e.sourceEvent,a=R.zp; R.zp=null; if(!a||!s||s.type!=="mouseup"||Math.hypot(s.clientX-a[0],s.clientY-a[1])>=4)return; const o=rkMapNear(s); if(o)rkPin(o.d.UNITID); })
+    .filter(e=>e.type==="wheel"?(R.big||e.ctrlKey||e.metaKey):(e.type==="dblclick"?false:(!e.button&&!e.shiftKey&&!e.ctrlKey)));   /* at 1x the map cannot move (translateExtent), so a plain drag does nothing and a click picks */
   svg.call(R.zoomB).on("dblclick.zoom",null);
   R.mapG=svg.append("g").attr("class","brush").call(R.brush); if(R.geoBox)R.mapG.call(R.brush.move,rkBoxScreen());
-  R.mapG.selectAll(".overlay,.selection").style("cursor","crosshair").on("mousemove.tip",function(e){ R.lensC=d3.pointer(e,svg.node()); rkLensDraw(R.lensC); const o=rkMapNear(e); if(o){ const it=S.rank.items.find(x=>x.d.UNITID===o.d.UNITID),d=o.d; showTip(e,it?rkTip(it):`<b>${esc(d.INSTNM)}</b><br>${esc(d.CITY)}, ${esc(d.STABBR)}<br>${TEXT.figure.outsideBox}`,14); rkTipAvoidLens(e); rkHover(d.UNITID); } else { hideTip(); rkHover(null); } }).on("mouseleave.tip",()=>{R.lensC=null; rkLensDraw(null); hideTip(); rkHover(null)});
+  R.mapG.selectAll(".overlay,.selection").style("cursor","default").on("mousemove.tip",function(e){ R.lensC=d3.pointer(e,svg.node()); rkLensDraw(R.lensC); const o=rkMapNear(e); if(o){ const it=S.rank.items.find(x=>x.d.UNITID===o.d.UNITID),d=o.d; showTip(e,it?rkTip(it):`<b>${esc(d.INSTNM)}</b><br>${esc(d.CITY)}, ${esc(d.STABBR)}<br>${TEXT.figure.outsideBox}`,14); rkTipAvoidLens(e); rkHover(d.UNITID); } else { hideTip(); rkHover(null); } }).on("mouseleave.tip",()=>{R.lensC=null; rkLensDraw(null); hideTip(); rkHover(null)});
   svg.append("g").attr("class","hi").style("pointer-events","none");
   /* layers above the dots: hovered dot, numbered circles (top schools and pins), magnifier on top (it lets the mouse through) */
   svg.insert("path","g.brush").attr("class","hovdot").style("display","none").style("pointer-events","none");
   svg.select("g.hi").raise();
+  { const g=svg.append("g").attr("class","hovhi").style("display","none").style("pointer-events","none"); g.append("circle"); g.append("text"); }
   svg.append("circle").attr("class","lensmark").attr("fill","none").attr("stroke","var(--gry2)").attr("stroke-width",1).style("display","none").style("pointer-events","none");
   let ov=d3.select("#rkLensSvg"); if(ov.empty())ov=d3.select("body").append("svg").attr("id","rkLensSvg").attr("aria-hidden","true");
   ov.style("position","fixed").style("pointer-events","none").style("z-index",65).style("display","none").style("overflow","visible").html("");
@@ -1099,16 +1096,16 @@ function rkMapUpdate(){
   const pop=rkRank(R.cols,true),inIt=new Set(R.items.map(it=>it.d.UNITID)),pts=[];
   const dat=pop.filter(it=>R.pos.has(it.d.UNITID)).map(it=>{const p=R.pos.get(it.d.UNITID),ins=inIt.has(it.d.UNITID),o={id:it.d.UNITID,d:it.d,x:p[0],y:p[1],ins}; pts.push(o); return o});
   R.qt=d3.quadtree().x(o=>o.x).y(o=>o.y).addAll(pts); R.qtPts=pts; R.qtStamp=(R.qtStamp||0)+1; clearTimeout(R.lensT); R.lensT=setTimeout(()=>{ if(S.rank.lensOn)rkLensLayout(); },150);
-  const svg=d3.select("#rkMap svg");
-  svg.select("g.dots").selectAll("path").data(dat,o=>o.id).join("path").attr("transform",o=>{const q=rkSp([o.x,o.y]);return `translate(${q[0]},${q[1]})`}).attr("d",o=>rkMapSym.size(o.ins?26:12).type(RK_SHAPE[o.d.Control]||d3.symbolCircle)()).attr("fill",o=>o.ins?RK_DOT_COL:RK_DOT_OUT).attr("fill-opacity",o=>o.ins?.9:.8).attr("stroke","#fff").attr("stroke-width",o=>o.ins?.6:.4).sort((a,b)=>a.ins-b.ins);
+  const svg=d3.select("#rkMap svg"); rkJitter();
+  svg.select("g.dots").selectAll("path").data(dat,o=>o.id).join("path").attr("transform",o=>{const q=rkSpJ(o.id,[o.x,o.y]);return `translate(${q[0]},${q[1]})`}).attr("d",o=>rkMapSym.size(o.ins?26:12).type(RK_SHAPE[o.d.Control]||d3.symbolCircle)()).attr("fill",o=>o.ins?RK_DOT_COL:RK_DOT_OUT).attr("fill-opacity",o=>o.ins?.9:.8).attr("stroke","#fff").attr("stroke-width",o=>o.ins?.6:.4).sort((a,b)=>a.ins-b.ins);
   const hi=rkHi().filter(it=>R.pos.has(it.d.UNITID)),gh=svg.select("g.hi");
   const hg=gh.selectAll("g.h").data(hi,it=>it.d.UNITID).join(e=>{const g=e.append("g").attr("class","h"); g.append("circle"); g.append("text"); return g}).order();
-  hg.attr("transform",it=>{const p=rkSp(R.pos.get(it.d.UNITID));return `translate(${p[0]},${p[1]})`});
+  hg.attr("transform",it=>{const p=rkSpJ(it.d.UNITID,R.pos.get(it.d.UNITID));return `translate(${p[0]},${p[1]})`});
   hg.select("circle").attr("r",8).style("fill",it=>R.pins.includes(it.d.UNITID)?rkPinCol(it.d.UNITID):"var(--dot)").attr("stroke","var(--panel)").attr("stroke-width",1.5);
   hg.select("text").attr("text-anchor","middle").attr("dy","0.35em").attr("font-size",hi.length>9?8:9).attr("font-weight",700).style("fill","var(--bg)").style("font-family","var(--mono)").text(it=>it.rank);
   $("rkMapLg").innerHTML=""+   /* legend entries "Ranked school" and "Your top 15" removed (2026-12-08); only "outside your box" shows while a box is drawn */(R.geoBox?`<span><svg width="9" height="9"><circle cx="4.5" cy="4.5" r="3" fill="${RK_DOT_OUT}"/></svg> ${TEXT.map.dotsOut}</span>`:"");
-  R.popN=pop.length; $("rkMapNote").textContent=R.geoBox?TEXT.map.boxNote(R.items.length,pop.length):(R.zoom.k>1.001?TEXT.map.hintZoom:TEXT.map.hint);
-  $("rkGeoClear").style.display=R.geoBox?null:"none"; rkMapRings(); rkMapNames();
+  R.popN=pop.length; $("rkMapNote").textContent=TEXT.map.hint;
+  $("rkGeoClear").style.display=R.geoBox?null:"none"; rkMapRings();
 }
 function rkFillField(){ const R=S.rank,g=$("rkGroup"),box=$("rkFieldList"),ch=$("rkFieldChips"); R.fields=R.fields||[];
   const add=(sel,k,l)=>{const e=document.createElement("option");e.value=k;e.textContent=l;sel.appendChild(e)};
