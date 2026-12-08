@@ -55,7 +55,8 @@ RAW = [
     "MD_EARN_WNE_INC1_P10", # same, only for students from the lowest family-income group
     "C150_4_POOLED_SUPP", "C150_L4_POOLED_SUPP",  # completion within 150% of normal time, pooled over 2 years and left
                             # empty when fewer than 30 students are behind it: 4-year schools / shorter-program schools
-    "RET_FT4", "RET_FTL4",  # first-year retention, full-time students: 4-year schools / shorter-program schools
+    "RET_FT4_POOLED_SUPP", "RET_FTL4_POOLED_SUPP",  # first-year retention, full-time students, pooled over 2 years and
+                            # empty below 30 students: 4-year schools / shorter-program schools
     "GRAD_DEBT_MDN",        # median debt of students who completed
     "BBRR2_FED_UG_DFLT",    # share of federal borrowers in default 2 years after repayment starts
     # --- cost and price
@@ -66,7 +67,7 @@ RAW = [
     # --- resources and admission
     "AVGFACSAL",            # average monthly salary of full-time faculty
     "INEXPFTE",             # instruction spending per full-time-equivalent student
-    "ADM_RATE",             # admitted / applicants
+    "ADM_RATE_SUPP",        # admitted / applicants, only for schools with 30 or more in the cohort
 ]
 # Read the file. usecols = only these columns. na_values = treat MISSING words as empty.
 # encoding "utf-8-sig" removes an invisible mark at the start of the file that would break the first column name.
@@ -125,7 +126,9 @@ out["Earnings_10yr_inc_low"] = df["MD_EARN_WNE_INC1_P10"].round(0)
 # 0% and 21 schools 100%, most based on 1-7 students. Empty values are estimated in the page like all missing values.
 out["Completion_rate"] = pct(df["C150_4_POOLED_SUPP"].fillna(df["C150_L4_POOLED_SUPP"]))
 # Retention rate in percent, same "first choice, otherwise second" rule.
-out["Retention_rate"] = pct(df["RET_FT4"].fillna(df["RET_FTL4"]))
+# Changed 2026-12-08 (same reason as completion): pooled, and empty when fewer than 30 students are behind it.
+# The one-year RET_FT4 gave 12 schools 0% and 54 schools 100%, most based on very few students.
+out["Retention_rate"] = pct(df["RET_FT4_POOLED_SUPP"].fillna(df["RET_FTL4_POOLED_SUPP"]))
 # Median debt of completers, dollars.
 out["Grad_debt"] = df["GRAD_DEBT_MDN"].round(0)
 # Share of borrowers in default 2 years after repayment starts, percent (about half the schools have no value).
@@ -145,7 +148,9 @@ out["Faculty_salary_month"] = df["AVGFACSAL"].round(0)
 # .where(> 0) blanks zero/negative values first, because log of 0 does not exist.
 out["Instruction_spend_log10"] = np.log10(df["INEXPFTE"].where(df["INEXPFTE"] > 0)).round(2)
 # Admission rate in percent.
-out["Admission_rate"] = pct(df["ADM_RATE"])
+# Changed 2026-12-08: ADM_RATE_SUPP "provides the same information as ADM_RATE but is limited to institutions with cohort
+# sizes of 30 or more" (Institution documentation), the same 30-student rule as completion and retention.
+out["Admission_rate"] = pct(df["ADM_RATE_SUPP"])
 # Save. index=False = no extra row-number column; lineterminator "\n" = same line endings on Windows and Mac.
 out.to_csv(out_dir / "colleges_slim.csv", index=False, lineterminator="\n")
 print(f"Wrote colleges_slim.csv: {len(out):,} rows x {out.shape[1]} columns")
