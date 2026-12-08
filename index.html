@@ -91,6 +91,14 @@ button.info:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .fpop{position:absolute;left:0;top:calc(100% + 2px);width:min(320px,calc(100vw - 32px));z-index:30;background:var(--panel);border:1px solid var(--line);border-radius:4px;box-shadow:0 4px 14px rgba(0,0,0,.18);padding:2px}
 .fpop .fl{max-height:260px;border:0}
 .fpop.sp{width:210px}
+/* "+ Add a variable": a custom menu, so each variable can show its details while it is hovered (2026-12-08) */
+.addv{flex:1;min-width:0}
+.fpop.ap{width:220px;padding:3px}
+#rkAddList button{display:block;width:100%;text-align:left;border:0;background:none;padding:5px 8px;border-radius:3px;font-size:13px;cursor:pointer}
+#rkAddList button:hover,#rkAddList button:focus{background:var(--sgrey);outline:none}
+#rkAddInfo{position:fixed;z-index:76;width:240px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 11px;font-size:12px;line-height:1.4;box-shadow:0 6px 18px rgba(0,0,0,.18);pointer-events:none}
+#rkAddInfo b{display:block;font-size:13px;margin-bottom:3px}
+#rkAddInfo .m{color:var(--muted);margin-top:5px;display:block}
 .fl label{display:flex;gap:6px;align-items:flex-start;padding:2px 0;font-size:12px;color:var(--fg);cursor:pointer;line-height:1.3}
 .fl label input{margin:2px 0 0;flex:none}
 .fl label span.n{color:var(--muted)}
@@ -235,7 +243,7 @@ svg text{fill:var(--fg)}
     <section class="panel crit" aria-label="Importance of each variable">
       <h3 id="tW" data-text="weights.title"></h3><p class="sub" style="margin:0" data-text="weights.hint"></p>
       <div id="rkW"></div>
-      <div class="rkctl"><select id="rkAdd" aria-label="Add a variable"></select><button type="button" id="rkReset" data-text="weights.equal"></button></div>
+      <div class="rkctl"><div class="fdd addv"><button type="button" id="rkAddBtn" class="fbtn" aria-haspopup="listbox" aria-expanded="false"></button><div class="fpop ap" id="rkAddPop" hidden><div id="rkAddList" role="listbox" aria-label="Variables you can add"></div></div></div><button type="button" id="rkReset" data-text="weights.equal"></button></div>
     </section>
 
     <section class="panel crit" aria-label="Filters">
@@ -388,9 +396,11 @@ const TEXT = {
   },
 
   weights: {
-    title: "What matters to you",
+    title: "Preferences",
     hint: "0 = ignore · 10 = very important",
     add: "+ Add a variable",
+    addBest: dir => dir > 0 ? "\u2191 Higher is better" : "\u2193 Lower is better",
+    addMissing: (n, all) => `No data for ${n.toLocaleString("en-US")} of ${all.toLocaleString("en-US")} schools (${Math.round(n / all * 100)}%)`,
     equal: "Equal",
     homeNone: "Choose your state",
     homeIntl: "I live outside the U.S.",
@@ -643,7 +653,7 @@ rkSetTuition();
 /* position of a value along its column (0..1): bars start at zero; a variable stored as log10 ($log) runs from the lowest to the highest school on the log scale, the same scale as its histogram */
 const rkFrac=(k,v)=>{const s=rkStat(k); return Math.max(0,Math.min(1,RKA.get(k).f==='$log'?(v-s.lo)/((s.hi-s.lo)||1):v/(s.hi||1)))};
 const rkNorm=(c,v)=>{const s=rkStat(c.k),g=(v-s.lo)/((s.hi-s.lo)||1); return c.dir>0?g:1-g};
-const RK_LBL=10, RK_LBLCH=13, RK_RH=28, RK_HH=118, RK_SY0=68, RK_SY1=94, RK_HY0=56, RK_HY1=98, RK_HB=86,   /* RK_HB: histogram baseline (bars between RK_HY0 and RK_HB); markers for pinned schools sit under it (2026-12-08) */
+const RK_LBL=10, RK_LBLCH=13, RK_RH=28, RK_HH=118, RK_SY0=68, RK_SY1=94, RK_HY0=56, RK_HY1=98, RK_HB=98,   /* histogram baseline = RK_HY1; bars use the lower 72% (about 30 px), lollipops stand in the space above (2026-12-08) */
    RK_TYPES=["Public","Private nonprofit","Private for-profit"];
 /* school-type symbols, made to LOOK the same size (equal area made the circle look small and the triangle big): circle x1.2, triangle x0.85 (2026-12-08) */
 const rkSymK=(t,k)=>({draw(c,z){t.draw(c,z*k)}});
@@ -717,10 +727,10 @@ function renderRankHeader(){
     h.select("g.dirb").attr("transform",`translate(${x0},49)`).attr("aria-label",`${a.short}: ${c.dir>0?"highest":"lowest"} is best`).select("text").text(c.dir>0?TEXT.figure.highBest:TEXT.figure.lowBest);
     /* the direction ("high = best" / "low = best") is fixed by the variable list; clicking to flip it was removed on 2026-12-07 */
     const bins=rkHistReal(c.k,14),mx=d3.max(bins)||1,bwid=tw/bins.length;
-    h.select("g.hbars").selectAll("rect").data(bins).join("rect").attr("x",(d,i)=>x0+i*bwid).attr("width",Math.max(.5,bwid-1)).attr("y",d=>RK_HB-(d/mx)*(RK_HB-RK_HY0)).attr("height",d=>(d/mx)*(RK_HB-RK_HY0)).attr("fill","var(--gry2)").attr("fill-opacity",.6);
+    h.select("g.hbars").selectAll("rect").data(bins).join("rect").attr("x",(d,i)=>x0+i*bwid).attr("width",Math.max(.5,bwid-1)).attr("y",d=>RK_HY1-(d/mx)*(RK_HY1-RK_HY0)*.72).attr("height",d=>(d/mx)*(RK_HY1-RK_HY0)*.72).attr("fill","var(--gry2)").attr("fill-opacity",.6);
     h.select("text.lo").attr("x",x0).attr("y",RK_HH-6).text(rkCompact(c.k,s.lo)); h.select("text.hi").attr("x",x0+tw).attr("y",RK_HH-6).text(rkCompact(c.k,s.hi));
     h.select("title").text(TEXT.figure.histTip(a.long));
-    const sx=d3.scaleLinear([s.lo,s.hi],[x0,x0+tw]),br=d3.brushX().extent([[x0,RK_HY0-2],[x0+tw,RK_HB+16]]).on("brush end",e=>{ if(!e.sourceEvent)return; if(!e.selection)delete R.ranges[c.k]; else R.ranges[c.k]=e.selection.map(sx.invert).sort(d3.ascending); rkUpdate(false,{track:false}); });
+    const sx=d3.scaleLinear([s.lo,s.hi],[x0,x0+tw]),br=d3.brushX().extent([[x0,RK_HY0-2],[x0+tw,RK_HY1]]).on("brush end",e=>{ if(!e.sourceEvent)return; if(!e.selection)delete R.ranges[c.k]; else R.ranges[c.k]=e.selection.map(sx.invert).sort(d3.ascending); rkUpdate(false,{track:false}); });
     const bg=h.select("g.brush"); bg.call(br); bg.call(br.move,R.ranges[c.k]?R.ranges[c.k].map(sx):null);
   });
   rkLegend();
@@ -737,8 +747,16 @@ function rkSetOne(k,pct){ const R=S.rank,cols=R.cols,c=cols.find(x=>x.k===k); if
   const m=.02,nk=others.length,ex=d3.sum(others,x=>Math.max(0,x.w-m)); others.forEach(x=>x.w=m+(ex>0?Math.max(0,x.w-m)/ex:1/nk)*(1-t-m*nk)); c.w=t; rkUpdate(true,{animate:true,light:true}); }
 function rkShift(i,dw){ const cs=S.rank.cols,a=cs[i],b=cs[i+1],m=.02; dw=Math.max(m-a.w,Math.min(b.w-m,dw)); a.w+=dw; b.w-=dw; rkUpdate(true,{track:true,light:true}); }
 function rkRemove(k){ const R=S.rank; if(R.cols.length<2)return; const i=R.cols.findIndex(c=>c.k===k); R.cols.splice(i,1); delete R.ranges[k]; rkUpdate(true,{animate:true}); rkFillAdd(); }
-function rkFillAdd(){ const s=$("rkAdd"),used=new Set(S.rank.cols.map(c=>c.k)); s.innerHTML=""; const o0=document.createElement("option"); o0.value=""; o0.textContent=TEXT.weights.add; s.appendChild(o0); s.style.display=S.rank.cols.length>=9?"none":"";
-  if(S.rank.cols.length<9)RK_ATTRS.filter(a=>!used.has(a[0])).forEach(a=>{const o=document.createElement("option");o.value=a[0];o.textContent=a[1];s.appendChild(o)}); s.value=""; }
+function rkFillAdd(){ const used=new Set(S.rank.cols.map(c=>c.k)),btn=$("rkAddBtn"),list=$("rkAddList"),full=S.rank.cols.length>=9;
+  btn.textContent=TEXT.weights.add; btn.parentNode.style.display=full?"none":"";
+  list.innerHTML=full?"":RK_ATTRS.filter(a=>!used.has(a[0])).map(a=>`<button type="button" role="option" data-k="${a[0]}">${esc(a[1])}</button>`).join(""); }
+/* details box beside the menu: what the variable measures, its direction and how many schools have no data */
+function rkAddInfo(k,el){ let box=$("rkAddInfo"); if(!k){ if(box)box.hidden=true; return; }
+  if(!box){ box=document.createElement("div"); box.id="rkAddInfo"; box.setAttribute("role","tooltip"); document.body.appendChild(box); }
+  const a=RKA.get(k),n=rows.filter(r=>r[k]==null).length;
+  box.innerHTML=`<b>${esc(a.short)}</b>${esc(a.long)}<span class="m">${TEXT.weights.addBest(a.dir)}</span><span class="m">${TEXT.weights.addMissing(n,rows.length)}</span>`; box.hidden=false;
+  const p=$("rkAddPop").getBoundingClientRect(),r=el.getBoundingClientRect(),w=box.offsetWidth,h=box.offsetHeight;
+  let x=p.right+6; if(x+w>innerWidth-6)x=p.left-w-6; box.style.left=Math.max(6,x)+"px"; box.style.top=Math.max(6,Math.min(innerHeight-h-6,r.top-4))+"px"; }
 function rkAdd(k){ const R=S.rank; if(!k||R.cols.length>=9)return; const used=new Set(R.cols.map(c=>c.color)),color=RK_COL.find(c=>!used.has(c))||RK_COL[0],n=R.cols.length; R.cols.push({k,imp:5,w:0,dir:RKA.get(k).dir,color}); rkUpdate(true,{animate:true}); rkFillAdd(); }
 let rkWSig="";
 function rkWeightsUI(){ const R=S.rank,host=$("rkW"),sig=R.cols.map(c=>c.k).join("|");
@@ -859,14 +877,19 @@ function rkHistMark(){
     const pv=pinIts.filter(it=>it.v[c.k]!=null),hv=hovIt&&hovIt.v[c.k]!=null?hovIt:null,mk=new Set(pv.map(it=>bi(it.v[c.k]))),hb=hv?bi(hv.v[c.k]):-1,any=mk.size>0||hb>=0;
     gh.selectAll("g.hbars rect").attr("fill-opacity",.6).attr("stroke","none");
     const mg=gh.select("g.hmark"); mg.selectAll("*").remove();
-    /* MARKERS (a "rug"): one small triangle per pinned school (and the hovered one) UNDER the histogram, pointing up at its value.
-       The histogram's height then only means "number of schools". A marker that would overlap one in the first row moves to a second row. */
-    const ticks=pv.map(it=>({x:x0+(it.v[c.k]-s.lo)/span*L.tw,col:rkPinCol(it.d.UNITID),hov:false})).concat(hv&&!pv.includes(hv)?[{x:x0+(hv.v[c.k]-s.lo)/span*L.tw,col:rkNextCol(),hov:true}]:[]);
-    ticks.sort((a,b)=>a.x-b.x); const rows=[[],[]];
-    for(const k of ticks){ k.row=rows[0].some(x=>Math.abs(x-k.x)<8)?1:0; rows[k.row].push(k.x); }
-    mg.append("line").attr("x1",x0).attr("x2",x0+L.tw).attr("y1",RK_HB+.5).attr("y2",RK_HB+.5).attr("stroke","var(--gry)").attr("stroke-width",1);
-    ticks.sort((a,b)=>a.hov-b.hov);
-    for(const k of ticks){ const y=RK_HB+2+k.row*7; mg.append("path").attr("d",`M${k.x},${y}l4,6.5h-8z`).attr("fill",k.col).attr("stroke","var(--panel)").attr("stroke-width",.8); }
+    /* LOLLIPOPS (2026-12-08): one per pinned school (and the hovered one), standing at its value; ALL THE SAME HEIGHT.
+       Where heads would overlap, the one in front stays at the normal height and the ones behind are raised a little, so every
+       head stays visible. Front = the worse overall rank (drawn last). Height means nothing else. */
+    const ticks=pv.map(it=>({x:x0+(it.v[c.k]-s.lo)/span*L.tw,col:rkPinCol(it.d.UNITID),rank:it.rank})).concat(hv&&!pv.includes(hv)?[{x:x0+(hv.v[c.k]-s.lo)/span*L.tw,col:rkNextCol(),rank:hv.rank}]:[]);
+    const yBase=RK_HY1-26, yMin=RK_HY0-3, step=7, near=9;
+    ticks.sort((a,b)=>b.rank-a.rank);                       /* front first: worse rank */
+    const placed=[]; for(const k of ticks){ let lift=0; while(placed.some(p=>Math.abs(p.x-k.x)<near&&p.lift===lift))lift++; k.lift=lift; placed.push(k); }
+    for(const k of ticks)k.y=Math.max(yMin,yBase-k.lift*step);
+    ticks.sort((a,b)=>b.lift-a.lift||a.rank-b.rank);        /* draw the raised (background) ones first, the front one last */
+    for(const k of ticks){
+      mg.append("line").attr("x1",k.x).attr("x2",k.x).attr("y1",k.y).attr("y2",RK_HY1).attr("stroke","var(--panel)").attr("stroke-width",3.2);
+      mg.append("line").attr("x1",k.x).attr("x2",k.x).attr("y1",k.y).attr("y2",RK_HY1).attr("stroke",k.col).attr("stroke-width",2.2);
+      mg.append("circle").attr("cx",k.x).attr("cy",k.y).attr("r",4.4).attr("fill",k.col).attr("stroke","var(--panel)").attr("stroke-width",.6); }
   });
 }
 function rkHover(id){ const R=S.rank; if(R.hov===id)return; R.hov=id; rkMapRings(); rkFigStyle(); }
@@ -1107,7 +1130,16 @@ function rkSetup(){
   $("rkMapBig").addEventListener("click",()=>rkMapBigSet(!S.rank.big));
   document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&S.rank.big)rkMapBigSet(false) });
   $("rkGeoClear").addEventListener("click",()=>{S.rank.geoBox=null; rkMapClearBrush(); rkUpdate(false,{track:false})});
-  $("rkAdd").addEventListener("change",e=>rkAdd(e.target.value));
+  { const apop=$("rkAddPop"),abtn=$("rkAddBtn"),alist=$("rkAddList"),aOpen=o=>{ apop.hidden=!o; abtn.setAttribute("aria-expanded",o?"true":"false"); if(!o)rkAddInfo(null); };
+    abtn.addEventListener("click",e=>{ e.stopPropagation(); aOpen(apop.hidden); if(!apop.hidden){ const f=alist.querySelector("button"); if(f&&e.detail===0)f.focus(); } });
+    document.addEventListener("click",e=>{ if(!apop.hidden&&!e.target.closest("#rkAddPop")&&e.target!==abtn)aOpen(false); });
+    alist.addEventListener("mouseover",e=>{ const b=e.target.closest("button"); if(b)rkAddInfo(b.dataset.k,b); });
+    alist.addEventListener("focusin",e=>{ const b=e.target.closest("button"); if(b)rkAddInfo(b.dataset.k,b); });
+    alist.addEventListener("mouseleave",()=>{ if(!alist.contains(document.activeElement))rkAddInfo(null); });
+    alist.addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b)return; aOpen(false); rkAdd(b.dataset.k); abtn.focus(); });
+    alist.addEventListener("keydown",e=>{ const bs=[...alist.querySelectorAll("button")],i=bs.indexOf(document.activeElement);
+      if(e.key==="ArrowDown"){ e.preventDefault(); (bs[i+1]||bs[0]).focus(); } else if(e.key==="ArrowUp"){ e.preventDefault(); (bs[i-1]||bs[bs.length-1]).focus(); } });
+    document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&!apop.hidden){ aOpen(false); abtn.focus(); } }); }
   $("rkFAdd").addEventListener("change",e=>{ const k=e.target.value; if(!k)return; const s=rkStat(k); S.rank.ranges[k]=[s.lo,s.hi]; rkUpdate(true,{track:false}); });
   $("rkReset").addEventListener("click",()=>{S.rank.cols.forEach(c=>c.imp=5); rkUpdate(true,{animate:true})});
   $("rkClear").addEventListener("click",()=>{const R=S.rank; R.geoBox=null; rkMapClearBrush(); R.ranges={}; R.q=""; R.type="All"; R.group=""; R.field=""; R.fields=[]; R.region=""; R.state=""; R.states=[]; rkApplyField(); rkFillField(); rkFillRegion(); $("rkQ").value=""; rkSyncControls(); rkUpdate(true,{track:false})});
