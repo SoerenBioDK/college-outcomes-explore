@@ -453,6 +453,7 @@ const TEXT = {
     // header above each variable column (right half)
     highBest: "↑ high = best",
     lowBest: "↓ low = best",
+    flipTip: high => `Click to make ${high ? "LOW" : "HIGH"} values best`,
     histTip: long => `${long}. The histogram shows all schools; drag on it to keep only schools in that range.`,
     medianTip: (n, value) => `Median of the ${n} ranked schools: ${value}`,
     // hover text on a school
@@ -474,7 +475,7 @@ const TEXT = {
     tipOtherHead: "Not in your ranking",
     tipInRank: "In your ranking",
     tipScore: "Your score", tipOf100: "of 100",
-    tipColVar: "Variable", tipColW: "Weight", tipColPts: "Points", tipColVal: "Value",
+    tipColVar: "Variable", tipColW: "Share of score", tipColPts: "Points", tipColVal: "Value",
     tipNoData: "no data",
     tipOther: (name, value) => `${name}: ${value}`,
     tipOtherNone: name => `${name}: no data`,
@@ -723,11 +724,14 @@ function renderRankHeader(){
    .each(function(c,j){ const h=d3.select(this),x0=L.x0(j),tw=L.tw,s=rkStat(c.k),a=RKA.get(c.k),ln=rkLines(a.short,Math.floor((tw-4)/6.6));
     h.select("text.nm1").attr("x",x0).attr("y",22).text(ln[0]||""); h.select("text.nm2").attr("x",x0).attr("y",35).text(ln[1]||"");
     h.select("g.dirb").attr("transform",`translate(${x0},49)`).attr("aria-label",`${a.short}: ${c.dir>0?"highest":"lowest"} is best`).select("text").text(c.dir>0?TEXT.figure.highBest:TEXT.figure.lowBest);
-    /* the direction ("high = best" / "low = best") is fixed by the variable list; clicking to flip it was removed on 2026-12-07 */
+    /* the direction can be flipped again by clicking "high = best" / "low = best" (back on 2026-12-08); the ranking is recomputed */
+    h.select("g.dirb").style("cursor","pointer").attr("role","button").attr("tabindex",0).on("click",()=>rkFlipDir(c.k)).on("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); rkFlipDir(c.k); } })
+      .on("mouseenter",function(){ d3.select(this).select("text").style("fill","var(--accent)").style("text-decoration","underline"); }).on("mouseleave",function(){ d3.select(this).select("text").style("fill","var(--muted)").style("text-decoration",null); });
+    h.select("g.dirb").selectAll("title.dt").data([0]).join("title").attr("class","dt").text(TEXT.figure.flipTip(c.dir>0));
     const bins=rkHistReal(c.k,14),mx=d3.max(bins)||1,bwid=tw/bins.length;
     h.select("g.hbars").selectAll("rect").data(bins).join("rect").attr("x",(d,i)=>x0+i*bwid).attr("width",Math.max(.5,bwid-1)).attr("y",d=>RK_HY1-(d/mx)*(RK_HY1-RK_HY0)*.72).attr("height",d=>(d/mx)*(RK_HY1-RK_HY0)*.72).attr("fill","var(--gry2)").attr("fill-opacity",.6);
     h.select("text.lo").attr("x",x0).attr("y",RK_HH-6).text(rkCompact(c.k,s.lo)); h.select("text.hi").attr("x",x0+tw).attr("y",RK_HH-6).text(rkCompact(c.k,s.hi));
-    h.select("title").text(TEXT.figure.histTip(a.long));
+    h.select(":scope > title").text(TEXT.figure.histTip(a.long));
     const sx=d3.scaleLinear([s.lo,s.hi],[x0,x0+tw]),br=d3.brushX().extent([[x0,RK_HY0-2],[x0+tw,RK_HY1]]).on("brush end",e=>{ if(!e.sourceEvent)return; if(!e.selection)delete R.ranges[c.k]; else R.ranges[c.k]=e.selection.map(sx.invert).sort(d3.ascending); rkUpdate(false,{track:false}); });
     const bg=h.select("g.brush"); bg.call(br); bg.call(br.move,R.ranges[c.k]?R.ranges[c.k].map(sx):null);
   });
@@ -755,6 +759,7 @@ function rkAddInfo(k,el){ let box=$("rkAddInfo"); if(!k){ if(box)box.hidden=true
   box.innerHTML=`<b>${esc(a.short)}</b>${esc(a.long)}<span class="m">${TEXT.weights.addBest(a.dir)}</span><span class="m">${TEXT.weights.addMissing(n,rows.length)}</span>`; box.hidden=false;
   const p=$("rkAddPop").getBoundingClientRect(),r=el.getBoundingClientRect(),w=box.offsetWidth,h=box.offsetHeight;
   let x=p.right+6; if(x+w>innerWidth-6)x=p.left-w-6; box.style.left=Math.max(6,x)+"px"; box.style.top=Math.max(6,Math.min(innerHeight-h-6,r.top-4))+"px"; }
+function rkFlipDir(k){ const c=S.rank.cols.find(c=>c.k===k); if(!c)return; c.dir=-c.dir; rkUpdate(true,{track:true}); }
 function rkAdd(k){ const R=S.rank; if(!k||R.cols.length>=9)return; const used=new Set(R.cols.map(c=>c.color)),color=RK_COL.find(c=>!used.has(c))||RK_COL[0],n=R.cols.length; R.cols.push({k,imp:5,w:0,dir:RKA.get(k).dir,color}); rkUpdate(true,{animate:true}); rkFillAdd(); }
 let rkWSig="";
 function rkWeightsUI(){ const R=S.rank,host=$("rkW"),sig=R.cols.map(c=>c.k).join("|");
@@ -779,8 +784,9 @@ function rkConf(it){ const R=S.rank, imp=it.est?it.est.size:0, n=R.fig.filter(c=
    "Not in your ranking" = the other variables as real values only (lighter; no mark, nothing imputed); a note says how ~ values were filled in. */
 const rkTip=it=>{const d=it.d,R=S.rank,T=TEXT.figure,col=R.pins.includes(d.UNITID)?rkPinCol(d.UNITID):"#525252";
   const head=`<div class="tch"><span class="tcb" style="background:${col}">#${it.rank}</span><div class="tcn"><b>${esc(d.INSTNM)}</b><span>${esc(d.CITY)}, ${esc(d.STABBR)}</span>${rkTipField(d)}</div><div class="tcs"><span>${T.tipScore}</span><b>${(it.score*100).toFixed(1)}</b><span>${T.tipOf100}</span></div></div><div class="tcr" style="background:${col}"></div>`;
-  /* Weight = the variable's share of your importance sliders (all weights add up to 100%). (A Points column was tried and removed on 2026-12-07.) */
-  const rows=R.fig.map((c,j)=>{ const x=it.v[c.k],nm=esc(RKA.get(c.k).short),w=`${Math.round(c.w*100)}%`,p=((it.parts[j]||0)*100).toFixed(1);
+  /* "Share of score" (2026-12-08) = how much this variable counts in THIS school's score: weight x normalised value, divided by
+     the score. The shares of one school add up to 100% (apart from rounding). A variable where the school is the worst gives 0%. */
+  const rows=R.fig.map(c=>{ const x=it.v[c.k],nm=esc(RKA.get(c.k).short),part=(x==null||c.w<=0)?0:c.w*rkNorm(c,x),w=`${it.score>0?Math.round(part/it.score*100):0}%`;
     if(x==null)return `<span>${nm}</span><span class="tcn2">${w}</span><span class="tcv">${T.tipNoData}</span>`;
     const e=it.est.has(c.k);
     return `<span>${nm}</span><span class="tcn2">${w}</span><span class="tcv${e?" est":""}">${e?"~":""}${rkFmt(c.k,x)}</span>`; }).join("");
