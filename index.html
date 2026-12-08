@@ -896,6 +896,10 @@ function rkHover(id){ const R=S.rank; if(R.hov===id)return; R.hov=id; rkMapRings
 /* MAP LOOK (ColorBrewer Greys): states light grey, ranked schools dark grey with a thin white outline (so neighbours stay apart),
    schools outside a drawn box light grey. Pins keep their Dark2 colours. */
 const RK_DOT_COL="#525252", RK_DOT_OUT="#bdbdbd";
+/* map style (2026-12-08): white land, light-grey state borders and a darker outline around the country (all ColorBrewer Greys) */
+const RK_MAP_LAND="#ffffff", RK_MAP_LINE="#d9d9d9", RK_MAP_EDGE="#969696", RK_MAP_EDGE_W=2.2;
+/* state names appear when zooming in: fade in between zoom 1.8x and 2.6x; a state shows its full name if it fits, else its two-letter code, else nothing */
+const RK_LAB_K0=1.8, RK_LAB_K1=2.6, RK_LAB_CH=6.6;
 /* Hover: no ring. The hovered school's dot is drawn bigger with a white outline; a numbered (top/pinned) circle grows a little. */
 function rkMapRings(){ const R=S.rank; if(!R.pos||!R.mapW)return; const svg=d3.select("#rkMap svg"); if(svg.empty())return;
   const id=R.hov, p=id!=null?R.pos.get(id):null, hs=svg.select("g.hi").selectAll("g.h"), inHi=!hs.filter(it=>it.d.UNITID===id).empty();
@@ -937,6 +941,7 @@ function rkLensDraw(c){ const R=S.rank,ov=d3.select("#rkLensSvg"),svgN=document.
   ov.selectAll("circle.lc").attr("cx",r+2).attr("cy",r+2).attr("r",r);
   ov.select("path.lx").attr("d",`M${r-2},${r+2}h8M${r+2},${r-2}v8`);
   ov.select("g.lw").attr("transform",`translate(${tx},${ty}) scale(${K})`).selectAll("path").attr("stroke-width",.8/K);
+  ov.select("g.le").attr("transform",`translate(${tx},${ty}) scale(${K})`).selectAll("path").attr("stroke-width",RK_MAP_EDGE_W/K);
   mk.style("display",null).attr("cx",c[0]).attr("cy",c[1]).attr("r",r/m);
   /* two thin grey lines from the ring on the map to the magnifier (the outer tangents of the two circles), so it is clear
      which spot is magnified */
@@ -982,10 +987,17 @@ const rkBp=p=>{const z=S.rank.zoom; return [(p[0]-z.x)/z.k,(p[1]-z.y)/z.k]};
 function rkBoxScreen(){ const b=S.rank.geoBox; if(!b)return null; const a=rkSp(b[0]),c=rkSp(b[1]); return [a,c]; }
 function rkMapPlace(){ const R=S.rank,z=R.zoom,svg=d3.select("#rkMap svg"); if(svg.empty())return;
   svg.select("g.world").attr("transform",`translate(${z.x},${z.y}) scale(${z.k})`).selectAll("path").attr("stroke-width",.8/z.k);
+  svg.select("g.edge").attr("transform",`translate(${z.x},${z.y}) scale(${z.k})`).selectAll("path").attr("stroke-width",RK_MAP_EDGE_W/z.k);
+  rkMapLabels();
   svg.select("g.dots").selectAll("path").attr("transform",o=>{const q=rkSp([o.x,o.y]);return `translate(${q[0]},${q[1]})`});
   svg.select("g.hi").selectAll("g.h").attr("transform",it=>{const q=rkSp(R.pos.get(it.d.UNITID));return `translate(${q[0]},${q[1]})`});
   rkMapRings(); if(R.mapG&&R.brush){ const b=rkBoxScreen(); R.mapG.call(R.brush.move,b); }
   $("rkMapNote").textContent=R.geoBox?TEXT.map.boxNote(R.items.length,R.popN||R.items.length):(z.k>1.001?TEXT.map.hintZoom:TEXT.map.hint); }
+function rkMapLabels(){ const R=S.rank,z=R.zoom,svg=d3.select("#rkMap svg"); if(svg.empty()||!R.labs)return;
+  const op=Math.max(0,Math.min(1,(z.k-RK_LAB_K0)/(RK_LAB_K1-RK_LAB_K0)));
+  svg.select("g.slab").style("display",op>0?null:"none").selectAll("text").each(function(l){ const t=d3.select(this),w=l.w*z.k,h=l.h*z.k;
+    const txt=(l.nm.length*RK_LAB_CH+8<w&&h>16)?l.nm:((l.ab.length*RK_LAB_CH+6<w&&h>14)?l.ab:"");
+    const q=rkSp([l.x,l.y]); t.attr("x",q[0]).attr("y",q[1]).text(txt).style("opacity",op); }); }
 function rkMapBigSet(on){ const R=S.rank; if(R.big===on)return; R.big=on; $("rkMapBox").classList.toggle("mapbig",on); $("rkMapBig").innerHTML=on?"&times;":"&#x2922;"; $("rkMapBig").title=$("rkMapBig").ariaLabel=on?TEXT.map.collapse:TEXT.map.expand; rkMapUpdate(); }
 function rkMapClearBrush(){ const R=S.rank; if(R.mapG&&R.brush)R.mapG.call(R.brush.move,null); }
 function rkMapNear(ev){ const R=S.rank; if(!R.qt)return null; const [sx,sy]=d3.pointer(ev,d3.select("#rkMap svg").node()),[x,y]=rkBp([sx,sy]); if(R.lensOn&&!R.drag){ const K=R.zoom.k*RK_LENS_M,n=rkLensLayout().qt.find(x,y,9/K); return n?n.o:null; } return R.qt.find(x,y,9/R.zoom.k); }
@@ -999,7 +1011,17 @@ function rkMapBuild(){
   const proj=d3.geoAlbersUsa().fitExtent([[4,4],[W-4,H-4]],rkAreaFeatures()),path=d3.geoPath(proj); R.proj=proj;
   if(carry&&carry[0]&&carry[1]){ const a=proj(carry[0]),c=proj(carry[1]); if(a&&c)R.geoBox=[[Math.min(a[0],c[0]),Math.min(a[1],c[1])],[Math.max(a[0],c[0]),Math.max(a[1],c[1])]]; }
   const svg=d3.select(host).append("svg").attr("width",W).attr("height",H).attr("role","img").attr("aria-label","Map of the ranked schools. Highlighted schools are large and numbered. Drag a rectangle to rank only the schools inside it.").style("overflow","hidden");
-  svg.append("g").attr("class","world").selectAll("path").data(states.features).join("path").attr("d",path).attr("fill","var(--sgrey)").attr("stroke","var(--panel)").attr("stroke-width",.8);
+  /* the country outline is drawn first, under the white states, so only its outer half shows (the inner borders are covered) */
+  svg.append("g").attr("class","edge").selectAll("path").data(states.features).join("path").attr("d",path).attr("fill","none").attr("stroke",RK_MAP_EDGE).attr("stroke-width",RK_MAP_EDGE_W).attr("stroke-linejoin","round");
+  svg.append("g").attr("class","world").selectAll("path").data(states.features).join("path").attr("d",path).attr("fill",RK_MAP_LAND).attr("stroke",RK_MAP_LINE).attr("stroke-width",.8);
+  /* state names: placed at the middle of the state's largest piece (so Michigan's name is not in the lake) */
+  R.labs=states.features.map(g=>{ const ab=fipsToAbbr.get(+g.id),nm=ab&&RK_STN[ab]; if(!nm)return null;
+    let ft=g; if(g.geometry.type==="MultiPolygon"){ const big=d3.greatest(g.geometry.coordinates,c=>path.area({type:"Polygon",coordinates:c})); ft={type:"Polygon",coordinates:big}; }
+    const c=path.centroid(ft),b=path.bounds(ft); if(!c||isNaN(c[0]))return null;
+    return {x:c[0],y:c[1],w:b[1][0]-b[0][0],h:b[1][1]-b[0][1],nm:nm,ab:ab||""}; }).filter(Boolean);
+  svg.append("g").attr("class","slab").attr("aria-hidden","true").style("pointer-events","none").selectAll("text").data(R.labs).join("text")
+    .attr("text-anchor","middle").attr("dy","0.35em").style("font-family","var(--sans)").style("font-size","9.5px").style("font-weight",500).style("letter-spacing",".12em").style("text-transform","uppercase")
+    .style("fill",RK_MAP_EDGE).style("stroke",RK_MAP_LAND).style("stroke-width",3).style("stroke-linejoin","round").style("paint-order","stroke").style("opacity",0);
   R.byId=new Map(rows.map(d=>[d.UNITID,d])); R.lensC=null;
   R.pos=new Map(); for(const d of rows){ if(d.LATITUDE==null||d.LONGITUDE==null)continue; const p=proj([d.LONGITUDE,d.LATITUDE]); if(p)R.pos.set(d.UNITID,p); }
   svg.append("g").attr("class","dots").style("pointer-events","none");
@@ -1024,7 +1046,8 @@ function rkMapBuild(){
   ov.append("clipPath").attr("id","rkLensClip").append("circle").attr("class","lc");
   const lc=ov.append("g").attr("clip-path","url(#rkLensClip)");
   lc.append("circle").attr("class","lc").attr("fill","var(--panel)");
-  lc.append("g").attr("class","lw").selectAll("path").data(states.features).join("path").attr("d",path).attr("fill","var(--sgrey)").attr("stroke","var(--panel)");
+  lc.append("g").attr("class","le").selectAll("path").data(states.features).join("path").attr("d",path).attr("fill","none").attr("stroke",RK_MAP_EDGE).attr("stroke-linejoin","round");
+  lc.append("g").attr("class","lw").selectAll("path").data(states.features).join("path").attr("d",path).attr("fill",RK_MAP_LAND).attr("stroke",RK_MAP_LINE);
   lc.append("g").attr("class","ll"); lc.append("g").attr("class","ld"); lc.append("g").attr("class","lh");
   lc.append("path").attr("class","lx").attr("stroke","var(--gry2)").attr("stroke-width",1.2);
   ov.append("circle").attr("class","lc").attr("fill","none").attr("stroke","var(--gry2)").attr("stroke-width",1.5).style("filter","drop-shadow(0 1px 3px rgba(0,0,0,.25))");
